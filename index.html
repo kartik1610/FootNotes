@@ -226,6 +226,17 @@ textarea{min-height:90px;resize:vertical}
 .facechip{background:#ffc861;color:#1a1205;font-weight:600;border-color:#ffc861}
 .lbf{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 12px 6px;font-size:12px;color:#ddd}
 .lbf span{background:rgba(255,255,255,.12);padding:3px 9px;border-radius:999px}
+/* folder browser */
+.fb-path{display:flex;gap:4px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}.fb-path button{color:var(--accent2)}
+.fb-dirs{display:flex;flex-direction:column;margin-bottom:8px}
+.fb-dirs button{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;text-align:left}
+.fbg{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.fbg .fbi{aspect-ratio:1;background:var(--panel2);border-radius:5px;position:relative;overflow:hidden}
+.fbg img{width:100%;height:100%;object-fit:cover;display:block}
+.fbg .ck{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3)}
+.fbg .fbi.on .ck{background:var(--accent);border-color:var(--accent)}.fbg .fbi.on{outline:3px solid var(--accent);outline-offset:-3px}
+.fbg .fbi.have{opacity:.35}.fbg .vb{position:absolute;bottom:3px;left:3px;font-size:9px;background:rgba(0,0,0,.6);padding:0 4px;border-radius:4px}
+.fbbar{position:sticky;bottom:calc(-18px - var(--sb));background:var(--panel);padding:10px 0 4px;display:flex;gap:8px;align-items:center}
 /* lightbox */
 .lb{position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column}
 .lb.show{display:flex}
@@ -344,7 +355,7 @@ function avatar(p){return p.photo?`<span class="av" data-mid="${p.photo}" data-t
 /* ================= media ================= */
 const urls=new Map();
 async function mediaURL(id,thumb){const k=thumb?id+":t":id;if(urls.has(k))return urls.get(k);let b=await store.get("media",k);if(!b&&thumb)b=await store.get("media",id);
- if(!b&&FS.ok){const m=mediaById(id);if(m&&m.path){const f=await fsRead(m.path);if(f){b=f;try{await store.put("media",id,f)}catch(e){}}}}
+ if(!b&&FS.ok){const m=mediaById(id);if(m&&m.path){const f=await fsRead(m.path);if(f){b=f;if(thumb&&m.kind==="photo"){const u0=URL.createObjectURL(f);const th=await resizeTo(u0,600);URL.revokeObjectURL(u0);if(th){b=th;try{await store.put("media",id+":t",th);m.hasThumb=true}catch(e){}}}}}}
  if(!b)return null;const u=URL.createObjectURL(b);urls.set(k,u);return u}
 function dropURLs(){urls.forEach(u=>URL.revokeObjectURL(u));urls.clear()}
 function loadImg(src){return new Promise(res=>{if(!src)return res(null);const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})}
@@ -375,7 +386,7 @@ async function addMediaFiles(files,metas){
  }
  return out;
 }
-async function deleteMediaItem(m){if(!m||m.kind==="gen")return;if(m.path&&FS.ok&&MODE==="journal")fsDel(m.path);for(const f of (m.faces||[]))await store.del("media","face_"+f.id+":t");await deleteMedia(m.id)}
+async function deleteMediaItem(m){if(!m||m.kind==="gen")return;if(m.path&&m.own&&FS.ok&&MODE==="journal")fsDel(m.path);for(const f of (m.faces||[]))await store.del("media","face_"+f.id+":t");await deleteMedia(m.id)}
 async function deleteMedia(id){await store.del("media",id);await store.del("media",id+":t");[id,id+":t"].forEach(k=>{if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}})}
 /* generated sample scenery */
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^(h>>>15),2246822507),h=Math.imul(h^(h>>>13),3266489909),(h^=h>>>16)>>>0)/4294967296)}
@@ -684,7 +695,7 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
      <h5>${esc(m.title)}</h5><p>${esc(m.text)}</p>
      <div class="addr"><div>To: future me</div><div>${v.people.length>1?"with "+esc(v.people.filter(i=>i!=="me").map(i=>person(i).name).join(", ")):"solo trip"}</div></div>
     </div>`}).join("")||`<div class="empty">No memories yet.<br>Write the first postcard to future you.</div>`}</div>`:""}
-  ${tab==="photos"?`<div class="row"><label class="btn" style="cursor:pointer">＋ Add photos / videos<input type="file" id="upl" accept="image/*,video/*" multiple hidden></label></div>
+  ${tab==="photos"?`<div class="row"><label class="btn" style="cursor:pointer">＋ Add photos / videos<input type="file" id="upl" accept="image/*,video/*" multiple hidden></label>${FS.h&&MODE==="journal"?`<button class="btn ghost" id="uplF">📁 From my folder</button>`:""}</div>
    ${photoGrid(v,cov)}
    ${v.media.length?"":`<div class="empty">No photos yet. They're stored on this phone, inside the app.</div>`}`:""}
   ${tab==="notes"?`<textarea id="noteTxt" placeholder="Hotel names, driver's number, tips for next time…"></textarea>
@@ -713,7 +724,8 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
  if(tab==="memories"){I.querySelector("#addMem").onclick=()=>openMemory(v,null);
   I.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePostcard(v,+b.dataset.share));
   I.querySelectorAll("[data-editm]").forEach(b=>b.onclick=()=>openMemory(v,v.memories[+b.dataset.editm]))}
- if(tab==="photos"){I.querySelector("#upl").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const items=await addMediaFiles(fs);v.media.push(...items);sortMedia(v);if(!v.cover){const p=items.find(m=>m.kind==="photo");if(p)v.cover=p.id}save();renderPlace();
+ if(tab==="photos"){const uf=I.querySelector("#uplF");if(uf)uf.onclick=()=>openFolderBrowser(`Add to ${v.place}`,async items=>{if(!items.length)return;const add=await addMediaRefs(items);v.media.push(...add);sortMedia(v);if(!v.cover){const p=add.find(m=>m.kind==="photo");if(p)v.cover=p.id}save();renderPlace();toast(`${add.length} linked from your folder — no copies made`);add.forEach(m=>queueFace(v,m));kickFaces()});
+  I.querySelector("#upl").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const items=await addMediaFiles(fs);v.media.push(...items);sortMedia(v);if(!v.cover){const p=items.find(m=>m.kind==="photo");if(p)v.cover=p.id}save();renderPlace();
    const far=items.filter(m=>m.lat!=null&&distKm(v,m)>150).length;far?toastAction(`${far} of these look like they were taken somewhere else`,"How?",()=>toast("Use the 📷 button on the map to auto-sort photos into the right trips")):toast(`${fs.length} saved to ${v.place}`);
    items.forEach(m=>queueFace(v,m));kickFaces()};
   I.querySelectorAll(".ph").forEach(el=>el.onclick=()=>openLightbox(v,+el.dataset.i))}
@@ -826,10 +838,12 @@ async function runImport(groups){let total=0;const touched=new Set();
    v={id:uid(),place:p.place,country:p.country,lat:p.lat,lon:p.lon,start:st,end:en,people:["me"],memories:[],notes:[],media:[],color:null,cover:null,photoPin:true};
    if(!p.custom){locate(v);S.visits.push(v);S.wishes=S.wishes.filter(w=>!(w.place===v.place&&w.country===v.country))}else{g._pending=v}}
   if(!v)continue;
-  const added=await addMediaFiles(g.items.map(i=>i.file),g.items.map(i=>i.meta));
+  const refs=g.items.filter(i=>i.path),copies=g.items.filter(i=>!i.path);
+  const added=[...await addMediaRefs(refs),...(copies.length?await addMediaFiles(copies.map(i=>i.file),copies.map(i=>i.meta)):[])];
   v.media.push(...added);sortMedia(v);if(!v.cover){const ph=v.media.find(m=>m.kind==="photo");if(ph)v.cover=ph.id}
   total+=added.length;touched.add(v)}
  groups.forEach(g=>g.items.forEach(it=>it.url&&URL.revokeObjectURL(it.url)));
+ if(FS.ok)fsQueue();
  const pend=groups.find(g=>g._pending);
  if(pend){const v=pend._pending;pinMode={name:v.place,wish:false,attach:v}}
  for(const v of touched)if(S.visits.includes(v))for(const m of v.media)queueFace(v,m);
@@ -964,7 +978,7 @@ const backupDue=()=>S&&S.visits.length>0&&!S.sample&&(!S.lastBackup||(new Date(t
 async function exportZip(){if(typeof JSZip==="undefined")return toast("Zip library missing");toast("Preparing backup…");
  const z=new JSZip(),st=JSON.parse(JSON.stringify(S));
  for(const v of st.visits){const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'Place';const folder=`${fold(v.country)}/${fold(v.place)}_${v.start.slice(0,7)}`;
-  for(const m of v.media){if(m.kind==="gen")continue;const b=await store.get("media",m.id);if(b){m.path=`${folder}/${m.kind==="video"?"videos":"photos"}/${m.id}.${m.ext}`;z.file(m.path,b)}const t=await store.get("media",m.id+":t");if(t)z.file(`_thumbs/${m.id}.jpg`,t)}
+  for(const m of v.media){if(m.kind==="gen")continue;let b=await store.get("media",m.id);if(!b&&FS.ok&&m.path)b=await fsRead(m.path);if(b){m.path=`${folder}/${m.kind==="video"?"videos":"photos"}/${m.id}.${m.ext}`;z.file(m.path,b)}const t=await store.get("media",m.id+":t");if(t)z.file(`_thumbs/${m.id}.jpg`,t)}
   z.file(`${folder}/memories.md`,`# ${v.place}, ${v.country}\n${v.start} → ${v.end}\nWith: ${v.people.map(i=>person(i).name).join(", ")}\n\n`+v.memories.map(m=>`## ${m.title} (${m.date})\n${m.text}\n`).join("\n"));
   if(v.notes.length)z.file(`${folder}/notes.md`,v.notes.map(n=>`- ${n.date}: ${n.text}`).join("\n"))}
  for(const p of st.people){if(!p.photo)continue;const t=await store.get("media",p.photo+":t");if(t)z.file(`_people/${p.photo}.jpg`,t)}
@@ -991,10 +1005,11 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
    <p style="font-size:12px;color:var(--muted);line-height:1.5">${MODE==="sample"?"You're exploring sample trips. Your own journal is kept safe — switch back any time.":"Try Atlas with sample trips without touching your own journal."}</p>
    ${MODE==="sample"?`<button class="btn ghost" id="rsmp" style="margin-top:8px">Reset sample trips</button>`:""}</div>
   ${MODE==="journal"?`<div class="look"><h6>Where your journal is saved</h6>
-   <p style="font-size:13px;line-height:1.55">${FS.ok?`📁 <b>In a folder on this device</b>: <b>${esc(FS.h.name)}</b> — one folder per country & place with photos, videos and memories.md, plus journal.json. Last saved ${S.savedAt?new Date(S.savedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—"}.`
+   ${!FS.h&&fsSupported()?`<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px">Tip: choose your phone's <b>Pictures</b> or <b>DCIM</b> folder (or your PC photos folder). Atlas reads your photos from there instead of keeping copies, and saves its journal in an "Atlas" sub-folder.</p>`:""}
+   <p style="font-size:13px;line-height:1.55">${FS.ok?`📁 <b>Atlas folder: ${esc(FS.h.name)}</b>. Photos you pick from this folder stay where they are — Atlas only remembers their path, nothing is copied. Your journal (journal.json, memories.md) is in <b>${esc(FS.h.name)}/${esc(FS.base||"")}</b>. Last saved ${S.savedAt?new Date(S.savedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—"}.`
     :FS.h?`📁 Folder <b>${esc(FS.h.name)}</b> needs permission again.`
     :`📱 <b>Inside the Atlas app on this ${isIOS||isAndroid?"phone":"device"}</b>${persisted?" — protected from automatic clean-up ✓":""}.`}</p>
-   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Allow folder</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Save to a folder on this device</button>`}</div>`
+   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Allow folder</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Choose my Atlas folder</button>`}</div>`
     :`<p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">This browser can't write to a normal folder (phones don't allow it for web apps). Keep Atlas installed and use the backup below — it saves a .zip with a folder for every place to your phone's Files / Downloads or Google Drive.</p>`}
   </div>`:""}
   <button class="opt" id="bk"><span class="ic">📦</span><div><b>Back up journal (.zip)</b><small>${lb}. Everything — trips, memories, notes, photos & videos, in one folder per place. Save it to Google Drive or Files.</small></div></button>
@@ -1073,7 +1088,8 @@ function makeSample(me){const P=[["me",me],["an","Ananya"],["ro","Rohan"],["am",
  const out=S;S=keep;return out}
 
 /* ================= folder on this device ================= */
-const FS={h:null,ok:false,busy:false,again:false,err:null};
+const FS={h:null,ok:false,busy:false,again:false,err:null,base:"Atlas/"};
+const B=p=>FS.base+p;
 const fsSupported=()=>typeof window.showDirectoryPicker==="function"&&window.top===window;
 const folderName=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_")||"Place";
 const tripDir=v=>`${folderName(v.country)}/${folderName(v.place)}_${v.start.slice(0,7)}`;
@@ -1081,25 +1097,27 @@ async function fsDir(path,create=true){let d=FS.h;for(const p of path.split("/")
 async function fsWrite(path,data){const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"));const fh=await d.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(data);await w.close()}
 async function fsRead(path){try{const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"),false);return await(await d.getFileHandle(n)).getFile()}catch(e){return null}}
 async function fsDel(path){try{const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"),false);await d.removeEntry(n)}catch(e){}}
-async function fsInit(){try{FS.h=await store.get("kv","dir")}catch(e){FS.h=null}if(!FS.h)return;try{FS.ok=(await FS.h.queryPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}}
+async function fsInit(){try{FS.h=await store.get("kv","dir");const b=await store.get("kv","dirBase");if(typeof b==="string")FS.base=b}catch(e){FS.h=null}if(!FS.h)return;try{FS.ok=(await FS.h.queryPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}}
 async function fsGrant(){try{FS.ok=(await FS.h.requestPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}return FS.ok}
-async function fsReadJournal(){const f=await fsRead("journal.json");if(!f)return null;try{const j=JSON.parse(await f.text());return j&&j.people&&j.visits?j:null}catch(e){return null}}
+async function fsReadJournal(){const f=await fsRead(B("journal.json"));if(!f)return null;try{const j=JSON.parse(await f.text());return j&&j.people&&j.visits?j:null}catch(e){return null}}
 function fsQueue(){if(!FS.ok||MODE!=="journal")return;if(FS.busy){FS.again=true;return}fsSync()}
 async function fsSync(){FS.busy=true;FS.again=false;
  try{let changed=false;
   for(const v of S.visits)for(const m of v.media){if(m.kind==="gen"||m.path)continue;const b=await store.get("media",m.id);if(!b)continue;
-   const p=`${tripDir(v)}/${m.kind==="video"?"videos":"photos"}/${m.taken?m.taken.replace("T","_").replace(":",""):"photo"}_${m.id}.${m.ext}`;await fsWrite(p,b);m.path=p;changed=true}
-  for(const p of S.people){if(!p.photo||p.photoPath)continue;const b=await store.get("media",p.photo+":t");if(b){p.photoPath=`_people/${p.photo}.jpg`;await fsWrite(p.photoPath,b);changed=true}}
+   const p=B(`${tripDir(v)}/${m.kind==="video"?"videos":"photos"}/${m.taken?m.taken.replace("T","_").replace(":",""):"photo"}_${m.id}.${m.ext}`);await fsWrite(p,b);m.path=p;m.own=true;changed=true;
+   if(!m.hasThumb&&m.kind==="photo"){const u0=URL.createObjectURL(b);const th=await resizeTo(u0,600);URL.revokeObjectURL(u0);if(th){await store.put("media",m.id+":t",th);m.hasThumb=true}}
+   await store.del("media",m.id);if(urls.has(m.id)){URL.revokeObjectURL(urls.get(m.id));urls.delete(m.id)}}
+  for(const p of S.people){if(!p.photo||p.photoPath)continue;const b=await store.get("media",p.photo+":t");if(b){p.photoPath=B(`_people/${p.photo}.jpg`);await fsWrite(p.photoPath,b);changed=true}}
   for(const v of S.visits){const md=`# ${v.place}, ${v.country}\n${v.start} → ${v.end}\nWith: ${v.people.map(i=>person(i).name).join(", ")}\n\n`+v.memories.map(m=>`## ${m.title} (${m.date})\n${m.text}\n`).join("\n")+(v.notes.length?"\n# Notes\n"+v.notes.map(n=>`- ${n.date}: ${n.text}`).join("\n"):"");
-   if(v._md!==md){await fsWrite(`${tripDir(v)}/memories.md`,md);Object.defineProperty(v,"_md",{value:md,enumerable:false,writable:true,configurable:true})}}
+   if(v._md!==md){await fsWrite(B(`${tripDir(v)}/memories.md`),md);Object.defineProperty(v,"_md",{value:md,enumerable:false,writable:true,configurable:true})}}
   if(changed){S.savedAt=Date.now();await store.put("kv","state",S)}
-  await fsWrite("journal.json",JSON.stringify(S,null,1));FS.err=null}
+  await fsWrite(B("journal.json"),JSON.stringify(S,null,1));FS.err=null}
  catch(e){FS.err=e;if(e&&e.name==="NotAllowedError"){FS.ok=false;showWarnings()}}
  FS.busy=false;if(FS.again)fsSync()}
 async function fsRestorePeople(j){for(const p of j.people){if(!p.photoPath)continue;const f=await fsRead(p.photoPath);if(f)await store.put("media",p.photo+":t",f)}}
 async function connectFolder(){if(!fsSupported())return toast("This browser can't save to a folder");
- let h;try{h=await window.showDirectoryPicker({id:"atlas",mode:"readwrite"})}catch(e){return}
- FS.h=h;FS.ok=true;await store.put("kv","dir",h);
+ let h;try{h=await window.showDirectoryPicker({id:"atlas",mode:"readwrite",startIn:"pictures"})}catch(e){try{h=await window.showDirectoryPicker({mode:"readwrite"})}catch(e2){return}}
+ FS.h=h;FS.ok=true;FS.base=(await fsRead("journal.json"))?"":"Atlas/";await store.put("kv","dir",h);await store.put("kv","dirBase",FS.base);
  const j=await fsReadJournal();
  if(j&&j.visits.length&&(!S.visits.length||await confirmBox(`This folder already has a journal with ${j.visits.length} trips. Open that one? (Choose Cancel to save your current ${S.visits.length} trips into the folder instead.)`,"Open folder journal"))){
   await useState(j);toast(`Opened ${j.visits.length} trips from the folder`)}
@@ -1107,6 +1125,53 @@ async function connectFolder(){if(!fsSupported())return toast("This browser can'
  showWarnings()}
 async function useState(j){j.faces=j.faces||{on:false};j.map=Object.assign(mapDefaults(),j.map||{});j.looks=j.looks||{};j.wishes=j.wishes||[];if(j.photoPins===undefined)j.photoPins=true;j.visits.forEach(locate);
  S=j;sel.clear();yearCap=null;await fsRestorePeople(j).catch(()=>{});dropURLs();await store.put("kv",stateKey(),S);refresh();syncPatterns()}
+
+/* ================= pick photos straight from the folder (no copies) ================= */
+const MEDIA_RE=/\.(jpe?g|png|webp|gif|heic|heif|avif|mp4|mov|m4v|3gp|webm)$/i;
+const knownPaths=()=>new Set(S.visits.flatMap(v=>v.media.map(m=>m.path).filter(Boolean)));
+async function openFolderBrowser(title,onDone){if(!FS.ok){if(!(FS.h&&await fsGrant()))return toast("Connect your Atlas folder first (⚙ Settings)")}
+ const stack=[[FS.h.name,FS.h]],picked=new Map(),have=knownPaths();let files=[],shown=120,io=null;
+ const curPath=()=>stack.slice(1).map(s=>s[0]).join("/");
+ async function load(){const d=stack[stack.length-1][1],dirs=[];files=[];
+  for await(const[n,h]of d.entries()){if(n.startsWith("."))continue;if(h.kind==="directory")dirs.push([n,h]);else if(MEDIA_RE.test(n))files.push([n,h])}
+  dirs.sort((a,b)=>a[0].localeCompare(b[0]));files.sort((a,b)=>b[0].localeCompare(a[0]));shown=120;render(dirs)}
+ function render(dirs){const base=curPath();
+  modal(`<h3>${esc(title)}</h3>
+   <div class="fb-path">${stack.map((s,i)=>`<button data-up="${i}">${esc(s[0])}</button>`).join("<span>›</span>")}</div>
+   ${dirs.length?`<div class="fb-dirs">${dirs.map((d,i)=>`<button data-d="${i}">📁 ${esc(d[0])}</button>`).join("")}</div>`:""}
+   ${files.length?`<div class="row" style="margin-bottom:6px"><small style="color:var(--muted);flex:1">${files.length} photo${files.length>1?"s":""}/videos here</small><button class="ibtn" id="fball">Select all</button></div>
+   <div class="fbg">${files.slice(0,shown).map(([n],i)=>{const p=(base?base+"/":"")+n;return`<div class="fbi ${picked.has(p)?"on":""} ${have.has(p)?"have":""}" data-i="${i}"><img alt="" data-n="${i}">${/\.(mp4|mov|m4v|3gp|webm)$/i.test(n)?'<span class="vb">▶</span>':""}<span class="ck"></span></div>`}).join("")}</div>
+   ${files.length>shown?`<button class="btn ghost" id="fbmore" style="margin-top:8px;width:100%;justify-content:center">Show more</button>`:""}`
+   :dirs.length?"":`<div class="empty">No photos in this folder.</div>`}
+   <div class="fbbar"><small style="flex:1;color:var(--muted)">${picked.size} selected · read from here, never copied</small><button class="btn ghost" id="fbx">Cancel</button><button class="btn" id="fbok" ${picked.size?"":"disabled style='opacity:.5'"}>Add ${picked.size||""}</button></div>`,
+  r=>{r.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{stack.length=+b.dataset.up+1;load()});
+   r.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{stack.push(dirs[+b.dataset.d]);load()});
+   const tog=(el,on)=>{const i=+el.dataset.i,p=(base?base+"/":"")+files[i][0];if(have.has(p))return;if(on===undefined)on=!picked.has(p);on?picked.set(p,files[i][1]):picked.delete(p);el.classList.toggle("on",on)};
+   const upd=()=>{r.querySelector(".fbbar small").textContent=`${picked.size} selected · read from here, never copied`;const ok=r.querySelector("#fbok");ok.textContent=`Add ${picked.size||""}`;ok.disabled=!picked.size;ok.style.opacity=picked.size?1:.5};
+   r.querySelectorAll(".fbi").forEach(el=>el.onclick=()=>{tog(el);upd()});
+   const all=r.querySelector("#fball");if(all)all.onclick=()=>{files.forEach(([n,h])=>{const p=(base?base+"/":"")+n;if(!have.has(p))picked.set(p,h)});r.querySelectorAll(".fbi").forEach(el=>tog(el,true));upd()};
+   const more=r.querySelector("#fbmore");if(more)more.onclick=()=>{shown+=120;const y=$("#sheet").scrollTop;render(dirs);$("#sheet").scrollTop=y};
+   r.querySelector("#fbx").onclick=closeModal;
+   r.querySelector("#fbok").onclick=async()=>{const sel=[...picked];closeModal();const items=[];let k=0;
+    for(const[p,h]of sel){k++;if(k%5===1)toast(`Reading ${k}/${sel.length}…`);try{const f=await h.getFile();items.push({path:p,file:f,meta:await readMeta(f),url:null})}catch(e){}}
+    onDone(items)};
+   if(io)io.disconnect();io=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const im=e.target,i=+im.dataset.n;
+     try{const f=await files[i][1].getFile();if(/^video/.test(f.type)){const th=await videoThumb(f,240);if(th)im.src=URL.createObjectURL(th)}else{const th=await resizeTo(URL.createObjectURL(f),240);if(th)im.src=URL.createObjectURL(th)}}catch(err){}}),{root:$("#sheet"),rootMargin:"200px"});
+   r.querySelectorAll("img[data-n]").forEach(im=>io.observe(im))})}
+ await load()}
+async function addMediaRefs(items){const out=[];let i=0;
+ for(const it of items){i++;if(i%3===1)toast(`Linking ${i}/${items.length}…`);const f=it.file,kind=f.type.startsWith("video")||/\.(mp4|mov|m4v|3gp|webm)$/i.test(f.name)?"video":"photo",id=uid();
+  let th=null;if(kind==="video")th=await videoThumb(f,480);else{const u=URL.createObjectURL(f);th=await resizeTo(u,600);URL.revokeObjectURL(u)}
+  if(th)await store.put("media",id+":t",th);const m=it.meta;
+  out.push({id,kind,type:f.type||"",ext:(f.name.split(".").pop()||"jpg").toLowerCase().slice(0,5),added:today(),hasThumb:!!th,taken:m.taken,tsrc:m.src,lat:m.lat,lon:m.lon,path:it.path,own:false})}
+ return out}
+function chooseSource(onFolder,onGallery){modal(`<h3>Add photos</h3>
+  <button class="opt" id="srcF"><span class="ic">📁</span><div><b>From my folder</b><small>Pick photos in ${esc(FS.h.name)}. Atlas just remembers where they are — no copies.</small></div></button>
+  <label class="opt" style="cursor:pointer"><span class="ic">🖼</span><div><b>From gallery / elsewhere</b><small>Saved once into ${esc(FS.h.name)}/${esc(FS.base||"")}… (not kept twice).</small></div><input type="file" id="srcG" accept="image/*,video/*" multiple hidden></label>
+  <div class="actions"><button class="btn ghost" id="cx">Cancel</button></div>`,
+ r=>{r.querySelector("#cx").onclick=closeModal;r.querySelector("#srcF").onclick=onFolder;r.querySelector("#srcG").onchange=e=>{const fs=[...e.target.files];closeModal();if(fs.length)onGallery(fs)}})}
+$("#fab").addEventListener("click",e=>{if(!(FS.h&&MODE==="journal"))return;e.preventDefault();
+ chooseSource(()=>openFolderBrowser("Pick photos from your folder",items=>{if(items.length)openImportReview(planImport(items))}),fs=>importPhotos(fs))});
 
 /* ================= sample mode ================= */
 async function setMode(m){if(m===MODE)return;if(saveT)await saveNow();MODE=m;try{await store.put("kv","mode",m)}catch(e){}
