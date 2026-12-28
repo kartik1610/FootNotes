@@ -92,14 +92,14 @@
   }
   function draw() {
     const r = routes(); gRoutes.selectAll("path").data(r ? [r] : []).join("path").attr("class", "route").attr("d", path);
-    gHomes.selectAll("g.pin").data(livedNow(), d => d.id).join(e => { const g = e.append("g").attr("class", "pin home"); g.append("circle").attr("r", 7.5); g.append("path").attr("d", "M-4 0 0-4 4 0M-2.8-.8V3.4H2.8V-.8"); g.append("text").attr("x", 11).attr("y", 4); g.on("click", (ev, d) => { ev.stopPropagation(); if (!pinMode) openPlace(d); }); return g; })
-      .each(function (d) { const p = proj([d.lon, d.lat]), vis = p && onFace(d.lon, d.lat); d3.select(this).style("display", vis ? null : "none").attr("transform", vis ? `translate(${p[0]},${p[1]})` : null).select("text").text(zoomK > 1.6 ? d.place : ""); });
+    gHomes.selectAll("g.pin").data(livedNow(), d => d.id).join(e => { const g = e.append("g").attr("class", "pin home"); g.append("circle").attr("class", "hit").attr("r", 16); g.append("circle").attr("class", "hc").attr("r", 7.5); g.append("path").attr("d", "M-4 0 0-4 4 0M-2.8-.8V3.4H2.8V-.8"); g.append("text").attr("x", 11).attr("y", 4); g.on("click", (ev, d) => { ev.stopPropagation(); if (!pinMode) tapPin(ev, d); }); return g; })
+      .each(function (d) { const p = proj([d.lon, d.lat]), vis = p && onFace(d.lon, d.lat); d3.select(this).style("display", vis ? null : "none").attr("transform", vis ? pinAt(p) : null).select("text").text(zoomK > 1.6 ? d.place : ""); });
   }
   // One pin and one label per place, and no label on top of another. Newest visit wins.
   function tidy(fv) {
     document.body.classList.toggle("manypins", fv.length > 40); const box = [], at = new Set(), lab = zoomK > 1.6 || fv.length < 8;
     const free = (x, y, n) => { const b = [x + 6, y - 7, x + 14 + n.length * 6.3, y + 7]; if (box.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) return false; box.push(b); return true; };
-    const where = d => { const p = proj([d.lon, d.lat]); return p && onFace(d.lon, d.lat) ? p : null; };
+    const where = d => { const p = proj([d.lon, d.lat]); return p && onFace(d.lon, d.lat) ? (view === "flat" ? [p[0] * zoomK, p[1] * zoomK] : p) : null; };
     if (lab) gHomes.selectAll("g.pin").each(function (h) { const p = where(h); if (p && !free(p[0], p[1], h.place)) this.querySelector("text").textContent = ""; });
     const lived = new Set(livedNow().map(h => h.place)), node = new Map(); gPins.selectAll("g.pin").each(function (d) { node.set(d.id, this); });
     for (const v of fv.slice().sort((a, b) => b.start.localeCompare(a.start))) { const n = node.get(v.id), k = v.lat + "," + v.lon, p = where(v); if (!n || !p) continue; if (at.has(k)) { n.style.display = "none"; continue; } at.add(k); if (lab && (lived.has(v.place) || !free(p[0], p[1], v.place))) n.querySelector("text").textContent = ""; }

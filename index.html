@@ -84,7 +84,8 @@ header{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--st)) 12p
 .country{stroke:#0b1020;stroke-width:.9}
 body.areafill .country.visited{fill:#2d3c5f}
 .grat{fill:none;stroke:rgba(255,255,255,.05);stroke-width:.5}
-.pin{cursor:pointer}
+.pin{cursor:pointer}.pin .hit{fill:transparent}
+.zoomb{position:absolute;right:14px;bottom:calc(192px + var(--sb));z-index:9;width:44px;border:1px solid var(--line);border-radius:14px;background:rgba(18,26,48,.9);overflow:hidden}.zoomb button{display:block;width:44px;height:44px;font-size:22px;line-height:1}.zoomb button+button{border-top:1px solid var(--line)}
 .pin .dot{stroke:#f1ede6;stroke-width:1.3}
 .pin .halo{opacity:.25;animation:pulse 2.4s infinite}
 .pin .ring{fill:none;stroke-width:2.5}
@@ -256,7 +257,7 @@ textarea{min-height:90px;resize:vertical}
 @media(min-width:900px){
  .drawer{left:auto;right:14px;bottom:14px;top:8px;width:392px;max-height:none;border-radius:18px;border:1px solid var(--line)}
  .drawer.min{transform:none;bottom:auto}.drawer.min .list{display:none}.grab{display:none}.dhead{padding-top:12px}
- .fab{right:420px;bottom:70px}.mapwrap:has(.drawer.min) .fab{right:14px}.mapwrap:has(.drawer.min) .timeline{right:14px}
+ .fab{right:420px;bottom:70px}.zoomb{right:425px;bottom:138px}.mapwrap:has(.drawer.min) .zoomb{right:19px}.mapwrap:has(.drawer.min) .fab{right:14px}.mapwrap:has(.drawer.min) .timeline{right:14px}
  .timeline{right:420px;bottom:14px}
  .results{right:0}
 }
@@ -317,6 +318,7 @@ textarea{min-height:90px;resize:vertical}
   <svg id="map"></svg>
   <div class="stats" id="stats"></div>
   <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerX">Cancel</button></div>
+  <div class="zoomb"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
   <label class="fab" id="fab" aria-label="Import photos">📷<input type="file" id="imp" accept="image/*,video/*" multiple hidden></label>
   <div class="timeline" id="timeline">
    <button id="play" aria-label="Play through the years">▶</button>
@@ -441,7 +443,7 @@ async function addMediaFiles(files,metas){
   let ext=(f.name.split(".").pop()||(kind==="video"?"mp4":"jpg")).toLowerCase().slice(0,5);
   if(f._h)await store.put("media",id+":h",f._h);
   else{let keep=f;if(kind==="photo"&&f.size>9e5){const u=URL.createObjectURL(f),s=await resizeTo(u,2048);URL.revokeObjectURL(u);if(s&&s.size<f.size){keep=s;ext="jpg"}}await store.put("media",id,keep)}
-  let th=null;if(kind==="video")th=await videoThumb(f,480);else{const u=URL.createObjectURL(f);th=await resizeTo(u,600);URL.revokeObjectURL(u)}
+  let th=null;if(kind==="video")th=await videoThumb(f,480);else{const u=URL.createObjectURL(f);th=await resizeTo(u,f._h?1100:600);URL.revokeObjectURL(u)}
   if(th)await store.put("media",id+":t",th);
   out.push({id,kind,type:f.type||"",ext,added:today(),hasThumb:!!th,taken:meta.taken,tsrc:meta.src,lat:meta.lat,lon:meta.lon,name:f.name,...(f._h?{link:1}:{})});
  }
@@ -547,6 +549,8 @@ function areaColor(key,f,cls){const by=S.map.colorBy||"one";if(by==="random")ret
  const d=S.map.color||DEFAULT_FILL;return window.TL?TL.fill(key,d):d}
 function lookFill(key,fallback){const l=S.looks[key];if(l&&l.photo&&patternURLs["pat-"+slug(key)])return`url(#pat-${slug(key)})`;if(l&&l.color)return l.color;return fallback}
 function countryFill(name,visited){if(!visited)return null;if(S.map.fillBy!=="country"&&!filled.has(name))return null;return lookFill(name,(S.map.colorBy||"one")==="one"?S.map.color:AREA_COLORS[hashOf(name+(S.map.seed||""))%AREA_COLORS.length])}
+/* pins keep their size on the flat map, so close ones move apart as you zoom */
+const pinAt=p=>`translate(${p[0]},${p[1]})`+(view==="flat"?` scale(${1/zoomK})`:"");
 let filled=new Set(),strongIn=new Set(["India"]);
 function viewAngle(){const[tx,ty]=proj.translate(),s=proj.scale();const r=Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>Math.hypot(x-tx,y-ty)));return r>=s?Math.PI/2:Math.asin(r/s)}
 function flatVisible(f){if(f._v!==projVer){f._fb=path.bounds(f);f._v=projVer}const t=d3.zoomTransform(svg.node()),b=f._fb;const x0=t.applyX(b[0][0]),x1=t.applyX(b[1][0]),y0=t.applyY(b[0][1]),y1=t.applyY(b[1][1]);return x1>=0&&x0<=W&&y1>=0&&y0<=H&&(x1-x0)>1.5}
@@ -578,14 +582,14 @@ function draw(){if(!proj)return;const fv=filtered();const vc=new Set(fv.map(v=>v
  if(window.TL)TL.draw();
  const ws=showWish?S.wishes:[];
  gWish.selectAll("g.pin").data(ws,d=>d.id).join(e=>{const g=e.append("g").attr("class","pin wish");g.append("circle").attr("class","dot").attr("r",7);g.append("circle").attr("class","core").attr("r",2.5);g.append("text").attr("x",10).attr("y",4);g.on("click",(ev,d)=>{ev.stopPropagation();openWish(d)});return g})
-  .each(function(d){const p=proj([d.lon,d.lat]),vis=p&&onFace(d.lon,d.lat);d3.select(this).style("display",vis?null:"none").attr("transform",vis?`translate(${p[0]},${p[1]})`:null).select("text").text(zoomK>1.8?d.place:"")});
+  .each(function(d){const p=proj([d.lon,d.lat]),vis=p&&onFace(d.lon,d.lat);d3.select(this).style("display",vis?null:"none").attr("transform",vis?pinAt(p):null).select("text").text(zoomK>1.8?d.place:"")});
  const big=S.photoPins&&zoomK>=1.2;
- gPins.selectAll("g.pin").data(fv,d=>d.id).join(e=>{const g=e.append("g").attr("class","pin");
+ gPins.selectAll("g.pin").data(fv,d=>d.id).join(e=>{const g=e.append("g").attr("class","pin");g.append("circle").attr("class","hit").attr("r",16);
    g.append("circle").attr("class","halo").attr("r",6);g.append("circle").attr("class","dot").attr("r",5);
    g.append("image").attr("clip-path","url(#pinclip)").attr("preserveAspectRatio","xMidYMid slice");g.append("circle").attr("class","ring");
-   g.append("text").attr("y",4);g.on("click",(ev,d)=>{ev.stopPropagation();if(pinMode)return;openPlace(d)});return g})
+   g.append("text").attr("y",4);g.on("click",(ev,d)=>{ev.stopPropagation();if(pinMode)return;tapPin(ev,d)});return g})
   .each(function(d){const p=proj([d.lon,d.lat]),vis=p&&onFace(d.lon,d.lat),g=d3.select(this),col=d.color||"#d98a6a";
-   g.style("display",vis?null:"none").attr("transform",vis?`translate(${p[0]},${p[1]})`:null);if(!vis)return;
+   g.style("display",vis?null:"none").attr("transform",vis?pinAt(p):null);if(!vis)return;
    const cov=coverOf(d),usePhoto=!!(big&&d.photoPin!==false&&cov&&(cov.kind!=="video"||cov.hasThumb));
    const R=usePhoto?Math.min(26,9+zoomK*4):5;
    g.select(".halo").style("fill",col).style("display",usePhoto?"none":null);
@@ -600,11 +604,11 @@ function draw(){if(!proj)return;const fv=filtered();const vc=new Set(fv.map(v=>v
 function refresh(){moveOldHomes();stateOrder=null;renderPeople();draw();renderList();renderStats();setupTimeline();$("#gear").classList.toggle("warn",atRisk());if(window.Journey)Journey.sync()}
 
 let last=null;
-let moving=false,zoomQuiet=false; // quiet: resetting d3's own position must not turn the globe
-const zoom=d3.zoom().scaleExtent([.8,10]).on("start",e=>{last=e.transform;stopSpin();moving=true}).on("end",()=>{moving=false;draw()}).on("zoom",e=>{const t=e.transform;zoomK=t.k;if(zoomQuiet){last=t;return}
+const MAXZ=90;let moving=false,zoomQuiet=false; // quiet: resetting d3's own position must not turn the globe
+const zoom=d3.zoom().scaleExtent([.8,MAXZ]).on("start",e=>{last=e.transform;stopSpin();moving=true}).on("end",()=>{moving=false;draw()}).on("zoom",e=>{const t=e.transform;zoomK=t.k;if(zoomQuiet){last=t;return}
  if(view==="globe"){const dx=t.x-last.x,dy=t.y-last.y,s=.25/zoomK;if(Math.abs(t.k-last.k)<1e-6)rot=[rot[0]+dx*s,Math.max(-80,Math.min(80,rot[1]-dy*s)),0];proj.rotate(rot).scale(baseScale*zoomK);root.attr("transform",null)}
  else{proj.scale(baseScale);root.attr("transform",t)}last=t;draw()});
-svg.call(zoom).on("dblclick.zoom",null);
+svg.call(zoom).on("dblclick.zoom",ev=>{if(pinMode)return;const e=ev.changedTouches?ev.changedTouches[0]:ev,ll=proj.invert(d3.pointer(e,root.node()));if(ll&&isFinite(ll[0])&&onFace(ll[0],ll[1]))camera(ll[0],ll[1],zoomK*2.4,350)});
 svg.on("click",e=>{if(!pinMode)return;const[x,y]=d3.pointer(e,root.node());const ll=proj.invert([x,y]);if(!ll||!onFace(ll[0],ll[1]))return;
  const pm=pinMode;endPinMode();const c=countryAt(ll[0],ll[1]);if(!c){toast("That's the ocean — tap on land");startPinMode(pm.name,pm.wish);return}
  const p={place:pm.name,country:c,lat:+ll[1].toFixed(4),lon:+ll[0].toFixed(4)};
@@ -621,10 +625,21 @@ let spinT=null,idleT=null;
 function startSpin(){if(spinT)spinT.stop();if(view!=="globe"||pinMode||document.hidden||document.body.classList.contains("jt"))return;if(zoomK>1.6)return;spinT=d3.timer(()=>{rot=[rot[0]+.07,rot[1],0];proj.rotate(rot);draw()})}
 function stopSpin(){if(spinT){spinT.stop();spinT=null}clearTimeout(idleT);idleT=setTimeout(startSpin,7000)}
 document.addEventListener("visibilitychange",()=>document.hidden?(spinT&&spinT.stop(),spinT=null):startSpin());
-function flyTo(v,cb){stopSpin();
- if(view==="globe"){const ir=d3.interpolate(proj.rotate(),[-v.lon,-v.lat*.85,0]),ik=d3.interpolate(zoomK,Math.max(zoomK,1.8));
-  moving=true;d3.transition().duration(1000).ease(d3.easeCubicInOut).tween("fly",()=>t=>{rot=ir(t);zoomK=ik(t);proj.rotate(rot).scale(baseScale*zoomK);draw()}).on("end",()=>{moving=false;zoomQuiet=true;svg.call(zoom.transform,d3.zoomIdentity.scale(zoomK));zoomQuiet=false;draw();cb&&cb()})}
- else{const p=proj([v.lon,v.lat]),k=3;svg.transition().duration(850).call(zoom.transform,d3.zoomIdentity.translate(W/2-p[0]*k,H*.42-p[1]*k).scale(k)).on("end",()=>cb&&cb())}}
+/* move the map so a point is centred at a given zoom */
+function camera(lon,lat,k,ms,cb){stopSpin();k=Math.max(.8,Math.min(MAXZ,k));
+ if(view==="globe"){const r0=proj.rotate(),ir=d3.interpolate(r0,[r0[0]+((-lon-r0[0]+540)%360+360)%360-180,Math.max(-80,Math.min(80,-lat)),0]),ik=d3.interpolateNumber(Math.log(zoomK),Math.log(k));
+  moving=true;d3.transition("camera").duration(ms).ease(d3.easeCubicInOut).tween("fly",()=>t=>{rot=ir(t);zoomK=Math.exp(ik(t));proj.rotate(rot).scale(baseScale*zoomK);draw()}).on("end",()=>{moving=false;zoomQuiet=true;svg.call(zoom.transform,d3.zoomIdentity.scale(zoomK));zoomQuiet=false;draw();cb&&cb()})}
+ else{const p=proj([lon,lat]);svg.transition().duration(ms).call(zoom.transform,d3.zoomIdentity.translate(W/2-p[0]*k,H*.42-p[1]*k).scale(k)).on("end",()=>cb&&cb())}}
+const flyTo=(v,cb)=>camera(v.lon,v.lat,Math.max(zoomK,view==="globe"?3:4),900,cb);
+function zoomStep(f){if(view==="globe"){const c=center();camera(c[0],c[1],zoomK*f,300)}else{stopSpin();svg.transition().duration(300).call(zoom.scaleBy,f,[W/2,H*.42])}}
+$("#zIn").onclick=()=>zoomStep(2.2);$("#zOut").onclick=()=>zoomStep(1/2.2);
+/* tapping where several pins sit together asks which one, or zooms in when there are many */
+function tapPin(ev,d){const x=ev.clientX,y=ev.clientY,near=[];if(!x&&!y)return openPlace(d);
+ svg.selectAll("g.pin:not(.wish)").each(function(v){if(this.style.display==="none")return;const b=this.querySelector(".hit").getBoundingClientRect(),q=Math.hypot(b.left+b.width/2-x,b.top+b.height/2-y);if(q<24)near.push([q,v])});
+ near.sort((a,b)=>a[0]-b[0]);const L=near.map(n=>n[1]);if(L.length<2)return openPlace(L[0]||d);
+ if(L.length>6&&zoomK<MAXZ/2)return camera(d.lon,d.lat,zoomK*3,600);
+ modal(`<h3>Which place?</h3>${L.map(v=>`<div class="item" data-pk="${v.id}"><div class="thumb" ${coverOf(v)?bg(coverOf(v)):`style="background-image:url('${sceneURI(v.place+"hero")}')"`}></div><div style="min-width:0"><h4>${esc(v.place)}</h4><p>${v.home?"Home city · "+homeYears(v):fmtShort(v.start)+" – "+fmt(v.end)}</p></div></div>`).join("")}
+  <div class="actions">${zoomK<MAXZ*.9?`<button class="btn ghost" id="zh" style="margin-right:auto">Zoom in here</button>`:""}<button class="btn ghost" id="cx">Close</button></div>`,r=>{r.querySelector("#cx").onclick=closeModal;if(r.querySelector("#zh"))r.querySelector("#zh").onclick=()=>{closeModal();camera(d3.mean(L,v=>v.lon),d3.mean(L,v=>v.lat),zoomK*3,600)};r.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{closeModal();openPlace(S.visits.find(v=>v.id===b.dataset.pk))})})}
 
 /* ================= people bar, stats, list ================= */
 function renderPeople(){const el=$("#people");
@@ -872,12 +887,12 @@ async function renderLB(){const v=lbV,m=v.media[lbI];if(!m){$("#lb").classList.r
   ${lbFacesLine(m)}<div class="bot"><button id="lbc"><span>${cov&&cov.id===m.id?"★":"☆"}</span>Cover</button>${(m.faces||[]).length?`<button id="lbf"><span>🙂</span>Faces</button>`:""}<button id="lbs"><span>↗</span>Share</button><button id="lbd"><span>🗑</span>Delete</button></div>`;
  const el=$("#lbm");let full=m.kind==="gen"?sceneURI(m.seed):await mediaURL(m.id,false);
  if(!full){const st=await linkState(m);if(st==="gone"){await checkLinks(true);$("#lb").classList.remove("show");$("#lb").innerHTML="";renderPlace();return}
-  if(m.kind==="photo")full=await mediaURL(m.id,true);const n=document.createElement("button");n.className="lbn";n.textContent=st==="locked"?"Showing a preview. Tap to allow the original":"Showing a preview. The original isn't linked on this device. Tap to find it";$("#stage").append(n);
-  n.onclick=async ev=>{ev.stopPropagation();if(st==="locked"){if(await originalOf(m,true)){await grantLinks();renderLB()}else toast("Atlas still can't open that photo")}else if(await relink(m))renderLB()}}
+  if(m.kind==="photo")full=await mediaURL(m.id,true);const n=document.createElement("button");n.className="lbn";n.textContent=st==="locked"?"Open full quality":"Showing a preview. The original isn't linked on this device. Tap to find it";$("#stage").append(n);
+  n.onclick=async ev=>{ev.stopPropagation();if(st==="locked"&&m.path){await fsReconnect();if(FS.ok){lbV=S.visits.find(x=>x.id===v.id)||lbV;renderLB()}}else if(st==="locked"){if(await originalOf(m,true)){await grantLinks();renderLB()}else toast("Atlas still can't open that photo")}else if(await relink(m))renderLB()}}
  if(full)el.src=full;
  $("#lbx").onclick=()=>{$("#lb").classList.remove("show");$("#lb").innerHTML="";renderPlace()};
  $("#lbc").onclick=()=>{v.cover=m.id;save();renderLB();toast("Set as cover")};if($("#lbf"))$("#lbf").onclick=()=>openPhotoFaces(v,m);
- $("#lbs").onclick=async()=>{if(m.kind==="gen")return toast("Sample image");const b=await originalOf(m,true);if(!b)return toast("The original photo isn't available here");shareBlob(b,`${slug(v.place)}_${lbI+1}.${m.ext}`,v.place)};
+ $("#lbs").onclick=async()=>{if(m.kind==="gen")return toast("Sample image");if(m.path&&!FS.ok&&FS.h)await fsReconnect();const b=await originalOf(m,true);if(!b)return toast("The original photo isn't available here");shareBlob(b,`${slug(v.place)}_${lbI+1}.${m.ext}`,v.place)};
  $("#lbd").onclick=async()=>{if(!await confirmBox("Delete this "+(m.kind==="video"?"video":"photo")+" from the journal?"+(m.link||(m.path&&!m.own)?" The original stays where it is on your device.":"")))return;await deleteMediaItem(m);v.media.splice(lbI,1);if(v.cover===m.id)v.cover=null;v.memories.forEach(x=>{if(x.photo===m.id)x.photo=null});Object.values(S.looks).forEach(l=>{if(l.photo===m.id)delete l.photo});save();syncPatterns();lbI=Math.min(lbI,v.media.length-1);if(lbI<0){$("#lb").classList.remove("show");renderPlace()}else renderLB()};
  let sx=null;const st=$("#stage");st.ontouchstart=e=>{sx=e.touches[0].clientX};st.ontouchend=e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){lbI=(lbI+(dx<0?1:-1)+v.media.length)%v.media.length;renderLB()}}}
 
@@ -1144,9 +1159,9 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
   ${MODE==="journal"?`<div class="look"><h6>Where your journal is saved</h6>
    ${!FS.h&&fsSupported()?`<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px">Make a folder such as <b>Documents / Atlas</b> and choose it. Atlas saves your journal there after every change, and it stays there even if the app is removed.</p>`:""}
    <p style="font-size:13px;line-height:1.55">${FS.ok?`📁 <b>Atlas folder: ${esc(FS.h.name)}</b>. Photos you pick from this folder stay where they are — Atlas only remembers their path, nothing is copied. Your journal (journal.json, memories.md) is in <b>${esc(FS.h.name)}/${esc(FS.base||"")}</b>. Last saved ${S.savedAt?new Date(S.savedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—"}.`
-    :FS.h?`📁 Folder <b>${esc(FS.h.name)}</b> needs permission again.`
+    :FS.h?`📁 Folder <b>${esc(FS.h.name)}</b>, last saved ${fmt(localISO(new Date(FS.last)).slice(0,10))}. Your trips are always kept in the app. ${isAndroid?"Android closes folder access each time you leave Atlas, so new changes go to the folder when you tap Save now.":"To stop Chrome asking, choose <b>Allow on every visit</b>, or install Atlas."}`
     :`📱 <b>Inside the Atlas app on this ${isIOS||isAndroid?"phone":"device"}</b>${persisted?" — protected from automatic clean-up ✓":""}.`}</p>
-   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Allow folder</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Choose my Atlas folder</button>`}</div>`
+   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Save now</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Choose my Atlas folder</button>`}</div>`
     :`<p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">This browser can't write to a normal folder (phones don't allow it for web apps). Keep Atlas installed and use the backup below — it saves a .zip with a folder for every place to your phone's Files / Downloads or Google Drive.</p>`}
   </div>`:""}
   <button class="opt" id="bk"><span class="ic">📦</span><div><b>Back up journal (.zip)</b><small>${lb}. Everything, including a full copy of every linked photo and video. Save it to Google Drive or Files.</small></div></button>
@@ -1178,7 +1193,7 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
   <div class="actions"><button class="btn" id="cx">Done</button></div>`,
  r=>{r.querySelector("#cx").onclick=closeModal;r.querySelector("#bk").onclick=()=>{closeModal();exportZip()};
   const fch=r.querySelector("#fsch");if(fch)fch.onclick=async()=>{closeModal();await connectFolder()};
-  const fre=r.querySelector("#fsre");if(fre)fre.onclick=async()=>{closeModal();$("#wgrant")?$("#wgrant").click():null};
+  const fre=r.querySelector("#fsre");if(fre)fre.onclick=async()=>{closeModal();await fsReconnect()};
   const foff=r.querySelector("#fsoff");if(foff)foff.onclick=async()=>{if(!await confirmBox("Stop saving to this folder? Files already there stay. Atlas keeps working from this device.","Stop"))return;FS.h=null;FS.ok=false;await store.del("kv","dir");showWarnings();toast("Folder disconnected")};
   r.querySelector("#rs").onchange=async e=>{const f=e.target.files[0];closeModal();if(!f)return;importZip(f)};
   r.querySelector("#pp").onclick=()=>{S.photoPins=!S.photoPins;save();draw();openSettings()};
@@ -1209,7 +1224,7 @@ function openRestore(fresh){modal(`<h3>Bring back your journal</h3>${fsSupported
   <label class="opt" style="cursor:pointer"><span class="ic">📦</span><div><b>From a backup file</b><small>An Atlas .zip, with your photos.</small></div><input type="file" accept=".zip,application/zip" id="rz" hidden></label><div class="actions"><button class="btn ghost" id="cx">${fresh?"Back":"Cancel"}</button></div>`,
  r=>{r.querySelector("#cx").onclick=()=>fresh?firstRun():closeModal();if(r.querySelector("#rf"))r.querySelector("#rf").onclick=async()=>{await connectFolder();if(S.visits.length)closeModal()};r.querySelector("#rz").onchange=e=>{const f=e.target.files[0];closeModal();if(f)importZip(f)}})}
 /* shown once there is something to lose */
-const atRisk=()=>S&&S.visits.length>0&&!FS.ok&&window.top===window&&(!S.lastBackup||((Date.now()-(S.backupAt||0))>7*864e5&&(S.savedAt||0)>(S.backupAt||0)));
+const atRisk=()=>FS.h?folderDue():S&&S.visits.length>0&&!FS.ok&&window.top===window&&(!S.lastBackup||((Date.now()-(S.backupAt||0))>7*864e5&&(S.savedAt||0)>(S.backupAt||0)));
 function openSafe(){modal(`<h3>Keep your journal safe</h3><p class="tlp">Right now your trips live only inside this app. Clearing the browser or removing the app would erase them.</p>
   ${fsSupported()?`<button class="opt" id="sf"><span class="ic">📁</span><div><b>Save to a folder automatically</b><small>Recommended. Make a folder such as Documents / Atlas. Every change is saved there, and it stays if the app is removed.</small></div></button>`:""}
   <button class="opt" id="sz"><span class="ic">📦</span><div><b>Back up now, with photos</b><small>One .zip for Google Drive${isIOS?", iCloud":""} or Files. ${fsSupported()?"":"This phone doesn't let web apps save to a folder, so do this now and then. Atlas will remind you weekly."}</small></div></button>
@@ -1225,7 +1240,7 @@ function firstRun(){S=blank("Me");modal(`<div style="text-align:center;padding:8
   r.querySelector("#imp1").onclick=()=>{const n=r.querySelector("#nm").value.trim();if(n)S.people[0].name=n;save();closeModal();refresh();TL.pick()}})}
 
 /* ================= folder on this device ================= */
-const FS={h:null,ok:false,busy:false,again:false,err:null,base:"Atlas/"};
+const FS={last:0,h:null,ok:false,busy:false,again:false,err:null,base:"Atlas/"};
 const B=p=>FS.base+p;
 const fsSupported=()=>typeof window.showDirectoryPicker==="function"&&window.top===window;
 const folderName=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_")||"Place";
@@ -1234,28 +1249,37 @@ async function fsDir(path,create=true){let d=FS.h;for(const p of path.split("/")
 async function fsWrite(path,data){const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"));const fh=await d.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(data);await w.close()}
 async function fsRead(path){try{const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"),false);return await(await d.getFileHandle(n)).getFile()}catch(e){return null}}
 async function fsDel(path){try{const a=path.split("/"),n=a.pop();const d=await fsDir(a.join("/"),false);await d.removeEntry(n)}catch(e){}}
-async function fsInit(){try{FS.h=await store.get("kv","dir");const b=await store.get("kv","dirBase");if(typeof b==="string")FS.base=b}catch(e){FS.h=null}if(!FS.h)return;try{FS.ok=(await FS.h.queryPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}}
+async function fsInit(){try{FS.h=await store.get("kv","dir");const b=await store.get("kv","dirBase");if(typeof b==="string")FS.base=b}catch(e){FS.h=null}if(!FS.h)return;try{FS.last=await store.get("kv","fsLast")||0;if(!FS.last){FS.last=Date.now();await store.put("kv","fsLast",FS.last)}}catch(e){}try{FS.ok=(await FS.h.queryPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}}
 async function fsGrant(){try{FS.ok=(await FS.h.requestPermission({mode:"readwrite"}))==="granted"}catch(e){FS.ok=false}return FS.ok}
 async function fsReadJournal(){const f=await fsRead(B("journal.json"));if(!f)return null;try{const j=JSON.parse(await f.text());return j&&j.people&&j.visits?j:null}catch(e){return null}}
+async function fsReconnect(){if(await fsGrant()){const j=await fsReadJournal();if(j&&(j.savedAt||0)>(S.savedAt||0))await useState(j);else fsQueue();toast("✓ Saved to your folder");checkLinks(true)}else toast("Folder not opened. Your trips are still safe in the app.");refresh();showWarnings()}
+/* Android forgets folder access whenever the app closes. Everything lives in the app anyway, so the folder is only topped up weekly. */
+const folderDue=()=>!!(FS.h&&!FS.ok&&S&&(S.savedAt||0)>FS.last&&Date.now()-FS.last>7*864e5);
 function fsQueue(){if(!FS.ok||MODE!=="journal")return;if(FS.busy){FS.again=true;return}fsSync()}
 async function fsSync(){FS.busy=true;FS.again=false;
  try{let changed=false;
+  /* the journal goes first, so closing the app early never loses it; photos and readable extras follow */
+  if(FS.day!==today()){const old=await fsRead(B("journal.json"));if(old&&old.size>200)await fsWrite(B(`older/journal_${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()]}.json`),await old.arrayBuffer());FS.day=today()}
+  const put=async()=>{await fsWrite(B("journal.json"),JSON.stringify(S));FS.last=Date.now();await store.put("kv","fsLast",FS.last)};await put();
+  if(!FS.md)FS.md=await store.get("kv","fsMd")||{};let mdNew=false;
   for(const v of S.visits)for(const m of v.media){if(m.kind==="gen")continue;if(!m.tb&&m.hasThumb){const t=await store.get("media",m.id+":t");if(t){await fsWrite(B(`_thumbs/${m.id}.jpg`),t);m.tb=1;changed=true}}if(m.path||m.link)continue;const b=await store.get("media",m.id);if(!b)continue;
    const p=B(`${tripDir(v)}/${m.kind==="video"?"videos":"photos"}/${m.taken?m.taken.replace("T","_").replace(":",""):"photo"}_${m.id}.${m.ext}`);await fsWrite(p,b);m.path=p;m.own=true;changed=true;
    if(!m.hasThumb&&m.kind==="photo"){const u0=URL.createObjectURL(b);const th=await resizeTo(u0,600);URL.revokeObjectURL(u0);if(th){await store.put("media",m.id+":t",th);m.hasThumb=true}}
+   await store.put("kv","state",S); // remember where it went before dropping the app copy
    await store.del("media",m.id);if(urls.has(m.id)){URL.revokeObjectURL(urls.get(m.id));urls.delete(m.id)}}
   for(const p of S.people){if(!p.photo||p.photoPath)continue;const b=await store.get("media",p.photo+":t");if(b){p.photoPath=B(`_people/${p.photo}.jpg`);await fsWrite(p.photoPath,b);changed=true}}
   for(const v of S.visits){const md=`# ${v.place}, ${v.country}\n${v.start} → ${v.end}\nWith: ${v.people.map(i=>person(i).name).join(", ")}\n\n`+v.memories.map(m=>`## ${m.title} (${m.date})\n${m.text}\n`).join("\n")+(v.notes.length?"\n# Notes\n"+v.notes.map(n=>`- ${n.date}: ${n.text}`).join("\n"):"");
-   if(v._md!==md){await fsWrite(B(`${tripDir(v)}/memories.md`),md);Object.defineProperty(v,"_md",{value:md,enumerable:false,writable:true,configurable:true})}}
+   const mp=B(`${tripDir(v)}/memories.md`);let mh=5381;for(let i=0;i<md.length;i++)mh=(mh*33^md.charCodeAt(i))>>>0;const mk=mh+"|"+mp;
+   if(FS.md[v.id]!==mk&&(v.memories.length||v.notes.length||FS.md[v.id])){await fsWrite(mp,md);FS.md[v.id]=mk;mdNew=true}}
+  if(mdNew)await store.put("kv","fsMd",FS.md);
   if(changed){S.savedAt=Date.now();await store.put("kv","state",S)}
-  if(FS.day!==today()){const old=await fsRead(B("journal.json"));if(old&&old.size>200)await fsWrite(B(`older/journal_${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()]}.json`),await old.arrayBuffer());FS.day=today()}
-  await fsWrite(B("journal.json"),JSON.stringify(S));FS.err=null}
+  if(changed)await put();FS.err=null}
  catch(e){FS.err=e;if(e&&e.name==="NotAllowedError"){FS.ok=false;showWarnings()}}
  FS.busy=false;if(FS.again)fsSync()}
 async function fsRestorePeople(j){for(const p of j.people){if(!p.photoPath)continue;const f=await fsRead(p.photoPath);if(f)await store.put("media",p.photo+":t",f)}}
 async function connectFolder(){if(!fsSupported())return toast("This browser can't save to a folder");
  let h;try{h=await window.showDirectoryPicker({id:"atlas",mode:"readwrite",startIn:"documents"})}catch(e){if(e.name==="AbortError")return;try{h=await window.showDirectoryPicker({mode:"readwrite"})}catch(e2){return}}
- FS.h=h;FS.ok=true;FS.base=(await fsRead("journal.json"))?"":"Atlas/";await store.put("kv","dir",h);await store.put("kv","dirBase",FS.base);
+ FS.h=h;FS.ok=true;FS.md={};FS.day=null;await store.put("kv","fsMd",{});FS.base=(await fsRead("journal.json"))?"":"Atlas/";await store.put("kv","dir",h);await store.put("kv","dirBase",FS.base);
  const j=await fsReadJournal();
  if(j&&j.visits.length&&(!S.visits.length||await confirmBox(`This folder already has a journal with ${j.visits.length} trips. Open that one? (Choose Cancel to save your current ${S.visits.length} trips into the folder instead.)`,"Open folder journal"))){
   await useState(j);toast(`Opened ${j.visits.length} trips from the folder`)}
@@ -1323,15 +1347,14 @@ function showWarnings(){const w=$("#warn");let html="";
   html=`<span style="flex:1"><b>This is only a preview — nothing is kept here.</b> Use the real app: ${APP_URL}</span><span class="wa"><a href="${APP_URL}" target="_blank" rel="noopener">Open app</a></span>`;
  else if(!store.ok)html=`<span style="flex:1"><b>This browser isn't letting Atlas save</b> (private / incognito mode?). Open it in a normal Chrome or Safari tab.</span>`;
  else if(inApp)html=`<span style="flex:1"><b>You opened Atlas inside another app</b> (WhatsApp, Instagram…). Its browser wipes your data. Open it in ${isIOS?"Safari":"Chrome"} and install it.</span><span class="wa">${isAndroid?`<a href="intent://${APP_URL.replace("https://","")}#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>`:`<button class="wb" id="wcopy">Copy link</button>`}</span>`;
- else if(FS.h&&!FS.ok&&MODE==="journal")html=`<span style="flex:1"><b>Reconnect your journal folder</b> so new trips and photos are saved there.</span><span class="wa"><button class="wb" id="wgrant">Allow</button></span>`;
- else if(linksLocked)html=`<span style="flex:1"><b>Your linked photos need permission.</b> Previews show until you allow them.</span><span class="wa"><button class="wb" id="wlink">Allow</button></span>`;
+ else if(folderDue()&&!warnHidden)html=`<span style="flex:1"><b>Weekly folder save.</b> New changes aren't in your Atlas folder yet.</span><span class="wa"><button class="wb" id="wgrant">Save now</button></span><button class="wx" id="wx">×</button>`;
  else if(isIOS&&!isStandalone()&&!warnHidden)html=`<span style="flex:1"><b>iPhone: use Atlas from the home-screen icon.</b> Safari keeps a separate copy and can clear it. Share → Add to Home Screen.</span><button class="wx" id="wx">×</button>`;
  else if(atRisk()&&!warnHidden)html=`<span style="flex:1"><b>Your trips are only inside this app.</b> Save them somewhere safe.</span><span class="wa"><button class="wb" id="wsafe">Keep safe</button></span><button class="wx" id="wx">×</button>`;
  else if(!isStandalone()&&!FS.ok&&!warnHidden&&MODE==="journal"&&!fsSupported())html=`<span style="flex:1"><b>Install Atlas</b> so your phone keeps your trips safe.</span><span class="wa"><button class="wb" id="winst">Install</button></span><button class="wx" id="wx">×</button>`;
  w.innerHTML=html;w.classList.toggle("show",!!html);
- const g=$("#wgrant");if(g)g.onclick=async()=>{if(await fsGrant()){const j=await fsReadJournal();if(j&&(j.savedAt||0)>(S.savedAt||0))await useState(j);else fsQueue();toast("✓ Folder connected")}showWarnings()};
+ const g=$("#wgrant");if(g)g.onclick=fsReconnect;
  const c=$("#wcopy");if(c)c.onclick=()=>{try{navigator.clipboard.writeText(APP_URL);toast("Link copied — paste it in Safari")}catch(e){toast(APP_URL)}};
- if($("#wlink"))$("#wlink").onclick=async()=>{await grantLinks();dropURLs();refresh()};if($("#wsafe"))$("#wsafe").onclick=openSafe;
+if($("#wsafe"))$("#wsafe").onclick=openSafe;
  const x=$("#wx");if(x)x.onclick=()=>{warnHidden=true;showWarnings()};const ins=$("#winst");if(ins)ins.onclick=installHelp}
 
 /* ================= boot ================= */
