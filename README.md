@@ -6,6 +6,10 @@ A personal travel journal for your phone: a globe / flat world map with pins for
 - Android (Chrome): ⋮ → Install app
 - iPhone (Safari): Share → Add to Home Screen
 
+**Two tabs:** Atlas is the map and journal. Journey gives a summary of any period from your Google Timeline and makes a vertical route video.
+**Google Timeline:** open the journal and tap *Import trips from a file*. The file is read on your device and never uploaded.
+**Keep it safe:** in Chrome on Android or a computer, choose an Atlas folder in ⚙ so every change is saved there. On iPhone, use ⚙ → Back up journal.
+
 **Photo import:** tap 📷 to drop in photos — Atlas reads each photo's location and date and sorts them into the right trips.
 **Faces:** turn on in ⚙ → Face recognition. It runs on your phone only; name someone once and they're tagged everywhere.
 
