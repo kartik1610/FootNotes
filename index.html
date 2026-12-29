@@ -1343,7 +1343,7 @@ $("#fab").addEventListener("click",e=>{if(!(FS.h&&MODE==="journal"))return;e.pre
  chooseSource(()=>openFolderBrowser("Pick photos from your folder",items=>{if(items.length)openImportReview(planImport(items))}),fs=>importPhotos(fs))});
 
 /* ================= where is it running? warnings ================= */
-const APP_URL=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/[^/]*$/,""):"https://kartik1610.github.io/Footnotes/";
+const APP_URL=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/[^/]*$/,""):"https://kartik1610.github.io/FootNotes/";
 const inApp=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|Telegram|LinkedInApp|GSA\/|; wv\)/i.test(navigator.userAgent);
 const isAndroid=/android/i.test(navigator.userAgent);
 let warnHidden=false;
