@@ -1,4 +1,4 @@
-"use strict"; // keeps every name in this file out of the rest of Atlas
+"use strict"; // keeps every name in this file out of the rest of Footnotes
 // Turns a film into a video file on the viewer's own device.
 {
   const lib = src => new Promise((ok, no) => { if (window.Mp4Muxer) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });

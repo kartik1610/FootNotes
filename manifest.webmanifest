@@ -1,14 +1,14 @@
 {
-  "name": "Atlas — Travel Journal",
-  "short_name": "Atlas",
+  "name": "Footnotes — Travel Journal",
+  "short_name": "Footnotes",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1020",
+  "background_color": "#141d3a",
   "theme_color": "#0b1020",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "footnotes-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "footnotes-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ]
 }

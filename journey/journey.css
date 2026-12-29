@@ -1,4 +1,4 @@
-/* Journey tab. Everything here is scoped to #journey so it cannot touch the rest of Atlas. */
+/* Journey tab. Everything here is scoped to #journey so it cannot touch the rest of Footnotes. */
 #journey{position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:none;font-size:16px;line-height:1.5}
 body.jt #journey{display:block}
 #journey [hidden]{display:none!important}

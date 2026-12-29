@@ -1,4 +1,4 @@
-"use strict"; // keeps every name in this file out of the rest of Atlas
+"use strict"; // keeps every name in this file out of the rest of Footnotes
 // The screen: choosing dates, trips and options, previewing, saving.
 {
   const $ = id => document.getElementById('j-' + id), el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -49,7 +49,7 @@
   const route = t => { const L = legsOf(t), n = [L[0].a, ...L.map(l => l.b)]; return n.map(name).join(' → '); };
   const span = t => { const a = D(start(t)), b = D(stop(t)), f = (d, y) => `${d.getUTCDate()} ${M[d.getUTCMonth()]}${y ? ' ' + d.getUTCFullYear() : ''}`; return iso(start(t)) === iso(stop(t)) ? f(a, 1) : `${f(a, a.getUTCFullYear() !== b.getUTCFullYear())} to ${f(b, 1)}`; };
   const opened = new Set(); let fixing = null;
-  const stopName = l => { const v = TL.find(l.b, iso(l.t1)), text = `${name(l.a)} to ${name(l.b)}`; return v ? el('button', { className: 'lk', textContent: text, title: 'Open in Atlas', onclick: () => TL.goTo(v) }) : el('span', { textContent: text }); };
+  const stopName = l => { const v = TL.find(l.b, iso(l.t1)), text = `${name(l.a)} to ${name(l.b)}`; return v ? el('button', { className: 'lk', textContent: text, title: 'Open on the map', onclick: () => TL.goTo(v) }) : el('span', { textContent: text }); };
   function tripRow(t) {
     const k = key(t), on = chosen(t), why = t.odd ? ' · looks like a GPS error' : t.legs.some(l => l.gap) ? ' · dates are approximate' : '';
     const body = el('div', { className: 'in2' }), row = el('details', { className: 'trip' + (on ? '' : ' off'), open: opened.has(k) }, el('summary', {}, el('span', {}, el('span', { className: 't', textContent: route(t) }), el('span', { className: 's', textContent: span(t) + (on ? '' : ' · not counted') + why })), el('b', { textContent: nf(total(t)) + ' km' }), el('span', { className: 'arrow' })), body);
@@ -170,7 +170,7 @@
   $('save').onclick = save;
   if (window.claude && claude.use) claude.use('downloads').then(d => saver = d).catch(() => {});
 
-  // ---------- working inside Atlas ----------
+  // ---------- working inside Footnotes ----------
   let shown = null, ready = null;
   const visible = () => document.body.classList.contains('jt');
   function assets() { return ready = ready || (async () => { const [m] = await Promise.all([fetch('journey/map.json').then(r => r.json()), Promise.race([Promise.all(['400 60px Anton', '500 24px Inter', '600 24px Inter', '700 40px Inter', '800 33px Inter'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]).catch(() => {})]); MAP = Film.loadMap(m); })(); }
@@ -182,6 +182,6 @@
     periods(); tripList(); summary(within().filter(chosen)); build();
   }
   $('load').onclick = $('first').onclick = () => TL.pick();
-  // sync: Atlas swapped its journal (restore, newer file) while this tab exists
+  // sync: Footnotes swapped its journal (restore, newer file) while this tab exists
   window.Journey = { open: () => openTab(), show: (a, b) => openTab(a, b), pause: halt, sync: () => { if (visible() && TL.J() !== shown) openTab(); }, film: () => film };
 }

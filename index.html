@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Atlas">
+<meta name="apple-mobile-web-app-title" content="Footnotes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
-<title>Atlas — Travel Journal</title>
+<link rel="icon" href="footnotes-192.png">
+<title>Footnotes — Travel Journal</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700;800&family=Caveat:wght@500;700&family=Anton&display=swap" rel="stylesheet">
 <link href="journey/journey.css" rel="stylesheet">
 <script>// https://d3js.org v7.8.5 Copyright 2010-2023 Mike Bostock
@@ -265,9 +265,9 @@ textarea{min-height:90px;resize:vertical}
 </head>
 <body>
 <div class="app">
- <nav class="topt" role="tablist"><button id="tabAtlas" role="tab" aria-selected="true">Atlas</button><button id="tabJourney" role="tab" aria-selected="false">Journey</button></nav>
+ <nav class="topt" role="tablist"><button id="tabAtlas" role="tab" aria-selected="true">Map</button><button id="tabJourney" role="tab" aria-selected="false">Journey</button></nav>
  <div class="under-tabs">
-<section id="journey" role="tabpanel" aria-label="Journey"><div id="j-empty"><h1>See your journeys come alive</h1><p>Load your Google Timeline to get a summary of every trip, a route map and a video you can share. Atlas can pin the places for you too.</p><button class="main" id="j-first">Load my Timeline</button><p class="small">On Android, export it from Settings, Location, Location services, Timeline, Export Timeline data. It is read on this device and never uploaded.</p></div><div id="j-full" hidden><section class="jpick" aria-label="Choose the period">
+<section id="journey" role="tabpanel" aria-label="Journey"><div id="j-empty"><h1>See your journeys come alive</h1><p>Load your Google Timeline to get a summary of every trip, a route map and a video you can share. Footnotes can pin the places for you too.</p><button class="main" id="j-first">Load my Timeline</button><p class="small">On Android, export it from Settings, Location, Location services, Timeline, Export Timeline data. It is read on this device and never uploaded.</p></div><div id="j-full" hidden><section class="jpick" aria-label="Choose the period">
    <div class="years" id="j-years" role="group" aria-label="Year"></div>
    <div class="months" id="j-months" role="group" aria-label="Months"></div>
    <div class="under">
@@ -403,7 +403,7 @@ function avatar(p){return p.photo?`<span class="av" data-mid="${p.photo}" data-t
 
 /* ================= media ================= */
 const urls=new Map();
-/* A photo is either linked (Atlas remembers where it is and opens it from there) or, where the browser cannot link, kept as a small copy. */
+/* A photo is either linked (Footnotes remembers where it is and opens it from there) or, where the browser cannot link, kept as a small copy. */
 const canLink=()=>typeof window.showOpenFilePicker==="function"&&window.top===window;
 const PICK={id:"atlas-photos",startIn:"pictures",types:[{description:"Photos and videos",accept:{"image/*":[".jpg",".jpeg",".png",".webp",".heic",".heif",".gif",".avif"],"video/*":[".mp4",".mov",".m4v",".webm",".3gp"]}}]};
 async function pickLinked(multiple=true){let hs;try{hs=await window.showOpenFilePicker({...PICK,multiple})}catch(e){return[]}const out=[];for(const x of hs){try{const f=await x.getFile();f._h=x;out.push(f)}catch(e){}}return out}
@@ -819,7 +819,7 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
   ${tab==="photos"?`<div class="row"><label class="btn" style="cursor:pointer">＋ Add photos / videos<input type="file" id="upl" accept="image/*,video/*" multiple hidden></label>${FS.h&&MODE==="journal"?`<button class="btn ghost" id="uplF">📁 From my folder</button>`:""}</div>
    ${v.lost?`<button class="opt" id="lostB" style="margin:0 0 12px"><span class="ic">⚠️</span><div><b>${v.lost.length} photo${v.lost.length>1?"s were":" was"} moved or deleted</b><small>Tap to find or remove.</small></div></button>`:""}
    ${photoGrid(v,cov)}
-   ${v.media.length?"":`<div class="empty">No photos yet. ${canLink()?"Atlas links to your photos where they are, without copying them.":"This browser can't link photos, so Atlas keeps a smaller copy of each one."}</div>`}`:""}
+   ${v.media.length?"":`<div class="empty">No photos yet. ${canLink()?"Footnotes links to your photos where they are, without copying them.":"This browser can't link photos, so Footnotes keeps a smaller copy of each one."}</div>`}`:""}
   ${tab==="notes"?`<textarea id="noteTxt" placeholder="Hotel names, driver's number, tips for next time…"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn" id="saveNote">Save note</button></div>
    ${v.notes.slice().reverse().map(nt=>`<div class="note"><button class="x" data-dn="${nt.id}">×</button><small>${fmt(nt.date)}</small><p>${esc(nt.text)}</p></div>`).join("")}`:""}
@@ -888,7 +888,7 @@ async function renderLB(){const v=lbV,m=v.media[lbI];if(!m){$("#lb").classList.r
  const el=$("#lbm");let full=m.kind==="gen"?sceneURI(m.seed):await mediaURL(m.id,false);
  if(!full){const st=await linkState(m);if(st==="gone"){await checkLinks(true);$("#lb").classList.remove("show");$("#lb").innerHTML="";renderPlace();return}
   if(m.kind==="photo")full=await mediaURL(m.id,true);const n=document.createElement("button");n.className="lbn";n.textContent=st==="locked"?"Open full quality":"Showing a preview. The original isn't linked on this device. Tap to find it";$("#stage").append(n);
-  n.onclick=async ev=>{ev.stopPropagation();if(st==="locked"&&m.path){await fsReconnect();if(FS.ok){lbV=S.visits.find(x=>x.id===v.id)||lbV;renderLB()}}else if(st==="locked"){if(await originalOf(m,true)){await grantLinks();renderLB()}else toast("Atlas still can't open that photo")}else if(await relink(m))renderLB()}}
+  n.onclick=async ev=>{ev.stopPropagation();if(st==="locked"&&m.path){await fsReconnect();if(FS.ok){lbV=S.visits.find(x=>x.id===v.id)||lbV;renderLB()}}else if(st==="locked"){if(await originalOf(m,true)){await grantLinks();renderLB()}else toast("Footnotes still can't open that photo")}else if(await relink(m))renderLB()}}
  if(full)el.src=full;
  $("#lbx").onclick=()=>{$("#lb").classList.remove("show");$("#lb").innerHTML="";renderPlace()};
  $("#lbc").onclick=()=>{v.cover=m.id;save();renderLB();toast("Set as cover")};if($("#lbf"))$("#lbf").onclick=()=>openPhotoFaces(v,m);
@@ -912,7 +912,7 @@ async function relink(m){let f;if(canLink())f=(await pickLinked(false))[0];else 
  [m.id,m.id+":t"].forEach(k=>{if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}});delete m.path;delete m.own;delete m.tb;if(n.link)m.link=1;else delete m.link;m.name=n.name;m.ext=n.ext;m.type=n.type;
  for(const v of S.visits)if(v.lost&&v.lost.includes(m)){v.lost.splice(v.lost.indexOf(m),1);if(!v.lost.length)delete v.lost;v.media.push(m);sortMedia(v)}save();refresh();return true}
 function openLost(fresh){const L=lostAll();if(!L.length){closeModal();return}
- modal(`<h3>${L.length} photo${L.length>1?"s were":" was"} moved or deleted</h3><p class="tlp">Atlas can't find ${L.length>1?"them":"it"} where ${L.length>1?"they were":"it was"}, so ${L.length>1?"they're":"it's"} hidden from your trips and map. If you moved ${L.length>1?"one":"it"}, show Atlas the new place.</p>
+ modal(`<h3>${L.length} photo${L.length>1?"s were":" was"} moved or deleted</h3><p class="tlp">Footnotes can't find ${L.length>1?"them":"it"} where ${L.length>1?"they were":"it was"}, so ${L.length>1?"they're":"it's"} hidden from your trips and map. If you moved ${L.length>1?"one":"it"}, show Footnotes the new place.</p>
   ${L.map(({v,m},i)=>`<div class="lost"><div class="thumb" ${bg(m)}></div><div><b>${esc(m.name||(m.kind==="video"?"Video":"Photo"))}</b><small>${esc(v.place)}${m.taken?" · "+fmt(m.taken.slice(0,10)):""}</small></div><div class="row"><button class="ibtn" data-lf="${i}">Find it</button><button class="ibtn" data-lr="${i}">Remove</button></div></div>`).join("")}
   <div class="actions">${L.length>1?`<button class="btn danger" id="lra" style="margin-right:auto">Remove all</button>`:""}<button class="btn" id="cx">Later</button></div>`,r=>{const drop=async x=>{await deleteMediaItem(x.m);x.v.lost=x.v.lost.filter(m=>m!==x.m);if(!x.v.lost.length)delete x.v.lost;x.v.memories.forEach(k=>{if(k.photo===x.m.id)k.photo=null});if(x.v.cover===x.m.id)x.v.cover=null};
   const done=()=>{save();refresh();if(current&&$("#imm").classList.contains("open"))renderPlace();openLost()};
@@ -961,7 +961,7 @@ function openImportReview(groups){
  const render=()=>{const count=groups.filter(g=>g.action!=="skip"&&(g.action!=="pick"||g.place)).reduce((s,g)=>s+g.items.length,0);
   modal(`<h3>Sort ${nAll} photo${nAll>1?"s":""}</h3>
   <p style="font-size:13px;color:var(--muted);margin-top:-6px">${nGps?`${nGps} had a location${nGps<nAll?`, the rest were matched by date`:""}.`:"Matched by the date each photo was taken."} Check and import.</p>
-  ${nGps<nAll?`<div class="tip">${isIOS?"No location on some photos? When picking, tap <b>Options</b> and turn <b>Location</b> on.":"Android removes location from photos picked in a browser, so Atlas used each photo's date instead."}</div>`:""}
+  ${nGps<nAll?`<div class="tip">${isIOS?"No location on some photos? When picking, tap <b>Options</b> and turn <b>Location</b> on.":"Android removes location from photos picked in a browser, so Footnotes used each photo's date instead."}</div>`:""}
   ${groups.map((g,i)=>{const th=g.items.slice(0,6).map(it=>{if(!it.url)it.url=URL.createObjectURL(it.file);return it.file.type.startsWith("video")?`<img alt="" style="display:grid;place-items:center">`:`<img src="${it.url}" alt="">`}).join("");
    const head=g.kind==="existing"?`${esc(g.title)}`:g.kind==="new"?`📍 ${esc(g.place.place)}`:(g.place?`📍 ${esc(g.place.place)}`:"Unknown place");
    const sub=g.kind==="new"?`${esc(g.place.country)} · new place · ${range(g)}`:g.kind==="existing"?`${esc(g.sub)}`:`${g.place?esc(g.place.country)+" · ":""}${range(g)}`;
@@ -1059,7 +1059,7 @@ async function assignFaces(xs,p){p.faceRefs=p.faceRefs||[];
  let more=0;for(const y of allFaces())if(y.f.p===null){const q=matchPerson(dec(y.f.d));if(q){y.f.p=q.id;y.f.auto=true;more++;if(!y.v.people.includes(q.id))y.v.people.push(q.id)}}
  save();refresh();toast(`Tagged ${p.name}${more?` + found them in ${more} more`:""}`)}
 function openFaceTagger(){const cl=clusterUnknown();if(!cl.length){closeModal();toast("All faces named 🎉");return}const shown=cl.slice(0,10);
- modal(`<h3>Who's this?</h3><p style="font-size:13px;color:var(--muted);margin-top:-6px;line-height:1.5">Name a face once — Atlas finds them in your other photos and adds them to those trips.</p>
+ modal(`<h3>Who's this?</h3><p style="font-size:13px;color:var(--muted);margin-top:-6px;line-height:1.5">Name a face once — Footnotes finds them in your other photos and adds them to those trips.</p>
   ${shown.map((c,i)=>`<div class="fc"><div class="fcs">${c.items.slice(0,4).map(x=>`<span class="fi" data-mid="face_${x.f.id}" data-t="1"></span>`).join("")}</div>
    <div class="fcm"><small style="color:var(--muted)">${c.items.length} photo${c.items.length>1?"s":""} · ${esc([...new Set(c.items.map(x=>x.v.place))].slice(0,3).join(", "))}</small>
    <div class="pick">${S.people.map(p=>`<button class="chip" data-c="${i}" data-p="${p.id}">${avatar(p)}${esc(p.name)}</button>`).join("")}<button class="chip" data-c="${i}" data-new>＋ New person</button><button class="chip" data-c="${i}" data-skip style="color:var(--muted)">Not a buddy</button></div></div></div>`).join("")}
@@ -1099,7 +1099,7 @@ async function sharePostcard(v,i){const m=v.memories[i];const c=document.createE
  x.save();x.translate(860,300);x.rotate(-.25);x.strokeStyle="rgba(120,60,60,.5)";x.lineWidth=4;x.beginPath();x.arc(0,0,95,0,7);x.stroke();x.fillStyle="rgba(120,60,60,.65)";x.font="700 24px Inter";x.textAlign="center";x.fillText(v.place.toUpperCase().slice(0,12),0,-18);x.fillText(fmt(m.date),0,18);x.restore();
  x.fillStyle="#3a2f25";x.font="700 50px Fraunces, serif";wrapText(x,m.title,60,120,600,56,2);x.font="500 46px Caveat, cursive";wrapText(x,m.text,60,250,600,52,8);
  x.font="500 40px Caveat, cursive";x.fillText("To: future me",740,560);x.fillText(v.people.length>1?"with "+v.people.filter(i=>i!=="me").map(i=>person(i).name).join(", "):"solo trip",740,640);
- x.strokeStyle="#c9b99d";[575,655].forEach(y=>{x.beginPath();x.moveTo(740,y);x.lineTo(1140,y);x.stroke()});x.font="600 22px Inter";x.fillStyle="#9b8a72";x.fillText("Atlas · "+v.country,60,740);
+ x.strokeStyle="#c9b99d";[575,655].forEach(y=>{x.beginPath();x.moveTo(740,y);x.lineTo(1140,y);x.stroke()});x.font="600 22px Inter";x.fillStyle="#9b8a72";x.fillText("Footnotes · "+v.country,60,740);
  c.toBlob(b=>showImage(b,`${slug(v.place)}_postcard.png`,"Postcard"),"image/png")}
 
 /* ================= wrapped ================= */
@@ -1124,8 +1124,8 @@ async function wrappedImage(year,d){const c=document.createElement("canvas");c.w
  x.font="500 36px Inter";let Y=780;const line=t=>{wrapText(x,t,80,Y,920,46,2);Y+=64};
  line(d.top?`Travel buddy of the year: ${person(d.top[0]).name}`:"A year of solo adventures");if(d.vs.length)line(`From ${d.vs[0].place} to ${d.vs[d.vs.length-1].place}`);line(d.cs.join(" · "));
  const ims=[];for(const p of d.pics)ims.push(await loadImg(await srcFor(p.id,true)));const n=Math.max(1,ims.length),w=(920-(n-1)*16)/n;ims.forEach((im,i)=>{if(im)drawCover(x,im,80+i*(w+16),1030,w,240)});
- x.fillStyle="rgba(255,255,255,.7)";x.font="600 24px Inter";x.fillText("Atlas · travel journal",80,1310);
- c.toBlob(b=>showImage(b,`Atlas_${year}_wrapped.png`,`${year} Wrapped`),"image/png")}
+ x.fillStyle="rgba(255,255,255,.7)";x.font="600 24px Inter";x.fillText("Footnotes · travel journal",80,1310);
+ c.toBlob(b=>showImage(b,`Footnotes_${year}_wrapped.png`,`${year} Wrapped`),"image/png")}
 $("#wrapBtn").onclick=()=>openWrapped();
 
 /* ================= backup / restore ================= */
@@ -1140,9 +1140,9 @@ async function exportZip(){if(typeof JSZip==="undefined")return toast("Zip libra
  for(const v of st.visits)for(const m of v.media)for(const f of (m.faces||[])){const b=await store.get("media","face_"+f.id+":t");if(b)z.file(`_faces/${f.id}.jpg`,b)}
  st.lastBackup=today();z.file("journal.json",JSON.stringify(st,null,1));
  const blob=await z.generateAsync({type:"blob",compression:"STORE"});
- const ok=await shareBlob(blob,`Atlas_backup_${today()}.zip`,"Atlas backup");if(ok){S.lastBackup=today();S.backupAt=Date.now()+2000;save();refresh();showWarnings();if(missed)modal(`<h3>Backup saved</h3><p class="tlp">${missed} original photo${missed>1?"s":""} couldn't be opened, so only ${missed>1?"their previews are":"its preview is"} in this backup.</p><div class="actions"><button class="btn" id="cx">OK</button></div>`,r=>r.querySelector("#cx").onclick=closeModal)}}
-async function importZip(file){try{toast("Reading backup…");const z=await JSZip.loadAsync(file);const jf=z.file("journal.json");if(!jf)return toast("Not an Atlas backup");
-  const j=JSON.parse(await jf.async("string"));if(!j.visits||!j.people)return toast("Not an Atlas backup");
+ const ok=await shareBlob(blob,`Footnotes_backup_${today()}.zip`,"Footnotes backup");if(ok){S.lastBackup=today();S.backupAt=Date.now()+2000;save();refresh();showWarnings();if(missed)modal(`<h3>Backup saved</h3><p class="tlp">${missed} original photo${missed>1?"s":""} couldn't be opened, so only ${missed>1?"their previews are":"its preview is"} in this backup.</p><div class="actions"><button class="btn" id="cx">OK</button></div>`,r=>r.querySelector("#cx").onclick=closeModal)}}
+async function importZip(file){try{toast("Reading backup…");const z=await JSZip.loadAsync(file);const jf=z.file("journal.json");if(!jf)return toast("Not a Footnotes backup");
+  const j=JSON.parse(await jf.async("string"));if(!j.visits||!j.people)return toast("Not a Footnotes backup");
   if(!await confirmBox(`Replace this journal with the backup (${j.visits.length} trips)? Everything on this phone now will be swapped for it.`,"Restore"))return;
   toast("Restoring…");await store.clear("media");dropURLs();
   for(const v of j.visits)for(const m of v.media){if(m.path){const f=z.file(m.path);if(f){const b=await f.async("blob");await store.put("media",m.id,new Blob([b],{type:m.type||""}))}delete m.path}delete m.link;delete m.own;delete m.tb;const t=z.file(`_thumbs/${m.id}.jpg`);if(t)await store.put("media",m.id+":t",new Blob([await t.async("blob")],{type:"image/jpeg"}))}
@@ -1157,15 +1157,15 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
  const lb=S.lastBackup?`Last backup: ${fmt(S.lastBackup)}`:"Never backed up";
  modal(`<h3>Settings</h3>
   ${MODE==="journal"?`<div class="look"><h6>Where your journal is saved</h6>
-   ${!FS.h&&fsSupported()?`<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px">Make a folder such as <b>Documents / Atlas</b> and choose it. Atlas saves your journal there after every change, and it stays there even if the app is removed.</p>`:""}
-   <p style="font-size:13px;line-height:1.55">${FS.ok?`📁 <b>Atlas folder: ${esc(FS.h.name)}</b>. Photos you pick from this folder stay where they are — Atlas only remembers their path, nothing is copied. Your journal (journal.json, memories.md) is in <b>${esc(FS.h.name)}/${esc(FS.base||"")}</b>. Last saved ${S.savedAt?new Date(S.savedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—"}.`
-    :FS.h?`📁 Folder <b>${esc(FS.h.name)}</b>, last saved ${fmt(localISO(new Date(FS.last)).slice(0,10))}. Your trips are always kept in the app. ${isAndroid?"Android closes folder access each time you leave Atlas, so new changes go to the folder when you tap Save now.":"To stop Chrome asking, choose <b>Allow on every visit</b>, or install Atlas."}`
-    :`📱 <b>Inside the Atlas app on this ${isIOS||isAndroid?"phone":"device"}</b>${persisted?" — protected from automatic clean-up ✓":""}.`}</p>
-   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Save now</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Choose my Atlas folder</button>`}</div>`
-    :`<p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">This browser can't write to a normal folder (phones don't allow it for web apps). Keep Atlas installed and use the backup below — it saves a .zip with a folder for every place to your phone's Files / Downloads or Google Drive.</p>`}
+   ${!FS.h&&fsSupported()?`<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px">Make a folder such as <b>Documents / Footnotes</b> and choose it. Footnotes saves your journal there after every change, and it stays there even if the app is removed.</p>`:""}
+   <p style="font-size:13px;line-height:1.55">${FS.ok?`📁 <b>Journal folder: ${esc(FS.h.name)}</b>. Photos you pick from this folder stay where they are — Footnotes only remembers their path, nothing is copied. Your journal (journal.json, memories.md) is in <b>${esc(FS.h.name)}/${esc(FS.base||"")}</b>. Last saved ${S.savedAt?new Date(S.savedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—"}.`
+    :FS.h?`📁 Folder <b>${esc(FS.h.name)}</b>, last saved ${fmt(localISO(new Date(FS.last)).slice(0,10))}. Your trips are always kept in the app. ${isAndroid?"Android closes folder access each time you leave Footnotes, so new changes go to the folder when you tap Save now.":"To stop Chrome asking, choose <b>Allow on every visit</b>, or install Footnotes."}`
+    :`📱 <b>Inside the Footnotes app on this ${isIOS||isAndroid?"phone":"device"}</b>${persisted?" — protected from automatic clean-up ✓":""}.`}</p>
+   ${fsSupported()?`<div class="row" style="margin:10px 0 0">${FS.ok?`<button class="btn ghost" id="fsch">Change folder</button><button class="btn ghost" id="fsoff">Stop using folder</button>`:FS.h?`<button class="btn" id="fsre">Save now</button><button class="btn ghost" id="fsch">Choose another</button>`:`<button class="btn" id="fsch">📁 Choose my journal folder</button>`}</div>`
+    :`<p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">This browser can't write to a normal folder (phones don't allow it for web apps). Keep Footnotes installed and use the backup below — it saves a .zip with a folder for every place to your phone's Files / Downloads or Google Drive.</p>`}
   </div>`:""}
   <button class="opt" id="bk"><span class="ic">📦</span><div><b>Back up journal (.zip)</b><small>${lb}. Everything, including a full copy of every linked photo and video. Save it to Google Drive or Files.</small></div></button>
-  <label class="opt" style="cursor:pointer"><span class="ic">♻️</span><div><b>Restore from backup</b><small>Pick an Atlas .zip to load it on this phone.</small></div><input type="file" accept=".zip,application/zip" id="rs" hidden></label>
+  <label class="opt" style="cursor:pointer"><span class="ic">♻️</span><div><b>Restore from backup</b><small>Pick a Footnotes .zip to load it on this phone.</small></div><input type="file" accept=".zip,application/zip" id="rs" hidden></label>
   ${window.TL&&MODE==="journal"?TL.settings():""}
   <div class="look" style="margin-top:10px"><h6>Map borders & fill</h6>
    <label style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);margin:4px 0 10px"><input type="checkbox" id="sb" ${S.map.stateBorders?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)"> State borders <small style="color:var(--muted)">(when zoomed in)</small></label>
@@ -1181,7 +1181,7 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
   </div>
   <div class="look" style="margin-top:10px"><h6>Face recognition</h6>
    <label style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);margin:4px 0 8px"><input type="checkbox" id="fon" ${S.faces.on?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)"> Recognise faces in my photos</label>
-   <p style="font-size:12px;color:var(--muted);line-height:1.5">Runs only on this phone — photos never leave it. Name someone once and Atlas tags them in your other photos and adds them to those trips. First use downloads ~12 MB.</p>
+   <p style="font-size:12px;color:var(--muted);line-height:1.5">Runs only on this phone — photos never leave it. Name someone once and Footnotes tags them in your other photos and adds them to those trips. First use downloads ~12 MB.</p>
    ${S.faces.on?`<div class="row" style="margin-top:10px;margin-bottom:0"><button class="btn ghost" id="fname">🙂 Name faces${unnamedCount()?` (${unnamedCount()})`:""}</button><button class="btn ghost" id="fscan">Scan ${unscannedCount()} new photo${unscannedCount()===1?"":"s"}</button></div>`:""}
   </div>
   <button class="opt" id="pp"><span class="ic">🖼</span><div><b>Photo pins: ${S.photoPins?"On":"Off"}</b><small>Show each trip's cover photo inside its pin when you zoom in.</small></div></button>
@@ -1193,7 +1193,7 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
  r=>{r.querySelector("#cx").onclick=closeModal;r.querySelector("#bk").onclick=()=>{closeModal();exportZip()};
   const fch=r.querySelector("#fsch");if(fch)fch.onclick=async()=>{closeModal();await connectFolder()};
   const fre=r.querySelector("#fsre");if(fre)fre.onclick=async()=>{closeModal();await fsReconnect()};
-  const foff=r.querySelector("#fsoff");if(foff)foff.onclick=async()=>{if(!await confirmBox("Stop saving to this folder? Files already there stay. Atlas keeps working from this device.","Stop"))return;FS.h=null;FS.ok=false;await store.del("kv","dir");showWarnings();toast("Folder disconnected")};
+  const foff=r.querySelector("#fsoff");if(foff)foff.onclick=async()=>{if(!await confirmBox("Stop saving to this folder? Files already there stay. Footnotes keeps working from this device.","Stop"))return;FS.h=null;FS.ok=false;await store.del("kv","dir");showWarnings();toast("Folder disconnected")};
   r.querySelector("#rs").onchange=async e=>{const f=e.target.files[0];closeModal();if(!f)return;importZip(f)};
   r.querySelector("#pp").onclick=()=>{S.photoPins=!S.photoPins;save();draw();openSettings()};
   const keep=()=>{const y=$("#sheet").scrollTop;save();draw();openSettings().then(()=>$("#sheet").scrollTop=y)};
@@ -1215,25 +1215,25 @@ const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigat
 let deferredPrompt=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e});
 async function installHelp(){if(isStandalone())return toast("Already installed ✓");
  if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return}
- modal(`<h3>Install Atlas</h3>${isIOS?`<p style="font-size:14px;line-height:1.7">1. Open this page in <b>Safari</b><br>2. Tap the <b>Share</b> button (□↑)<br>3. Choose <b>Add to Home Screen</b><br>4. Open Atlas from your home screen</p><p style="font-size:12px;color:var(--accent2);margin-top:10px">On iPhone, trips added in Safari stay in Safari — install first, then start adding trips from the home-screen app.</p>`
+ modal(`<h3>Install Footnotes</h3>${isIOS?`<p style="font-size:14px;line-height:1.7">1. Open this page in <b>Safari</b><br>2. Tap the <b>Share</b> button (□↑)<br>3. Choose <b>Add to Home Screen</b><br>4. Open Footnotes from your home screen</p><p style="font-size:12px;color:var(--accent2);margin-top:10px">On iPhone, trips added in Safari stay in Safari — install first, then start adding trips from the home-screen app.</p>`
   :`<p style="font-size:14px;line-height:1.7">1. Open this page in <b>Chrome</b><br>2. Tap the <b>⋮</b> menu<br>3. Choose <b>Install app</b> / <b>Add to Home screen</b></p>`}<div class="actions"><button class="btn" id="cx">Got it</button></div>`,r=>r.querySelector("#cx").onclick=closeModal)}
 
 /* ================= first run ================= */
-function openRestore(fresh){modal(`<h3>Bring back your journal</h3>${fsSupported()?`<button class="opt" id="rf"><span class="ic">📁</span><div><b>From my Atlas folder</b><small>Choose the same folder as before. Trips, memories and photo previews return.</small></div></button>`:""}
-  <label class="opt" style="cursor:pointer"><span class="ic">📦</span><div><b>From a backup file</b><small>An Atlas .zip, with your photos.</small></div><input type="file" accept=".zip,application/zip" id="rz" hidden></label><div class="actions"><button class="btn ghost" id="cx">${fresh?"Back":"Cancel"}</button></div>`,
+function openRestore(fresh){modal(`<h3>Bring back your journal</h3>${fsSupported()?`<button class="opt" id="rf"><span class="ic">📁</span><div><b>From my journal folder</b><small>Choose the same folder as before. Trips, memories and photo previews return.</small></div></button>`:""}
+  <label class="opt" style="cursor:pointer"><span class="ic">📦</span><div><b>From a backup file</b><small>A Footnotes .zip, with your photos.</small></div><input type="file" accept=".zip,application/zip" id="rz" hidden></label><div class="actions"><button class="btn ghost" id="cx">${fresh?"Back":"Cancel"}</button></div>`,
  r=>{r.querySelector("#cx").onclick=()=>fresh?firstRun():closeModal();if(r.querySelector("#rf"))r.querySelector("#rf").onclick=async()=>{await connectFolder();if(S.visits.length)closeModal()};r.querySelector("#rz").onchange=e=>{const f=e.target.files[0];closeModal();if(f)importZip(f)}})}
 /* shown once there is something to lose */
 const atRisk=()=>FS.h?folderDue():S&&S.visits.length>0&&!FS.ok&&window.top===window&&(!S.lastBackup||((Date.now()-(S.backupAt||0))>7*864e5&&(S.savedAt||0)>(S.backupAt||0)));
 function openSafe(){modal(`<h3>Keep your journal safe</h3><p class="tlp">Right now your trips live only inside this app. Clearing the browser or removing the app would erase them.</p>
-  ${fsSupported()?`<button class="opt" id="sf"><span class="ic">📁</span><div><b>Save to a folder automatically</b><small>Recommended. Make a folder such as Documents / Atlas. Every change is saved there, and it stays if the app is removed.</small></div></button>`:""}
-  <button class="opt" id="sz"><span class="ic">📦</span><div><b>Back up now, with photos</b><small>One .zip for Google Drive${isIOS?", iCloud":""} or Files. ${fsSupported()?"":"This phone doesn't let web apps save to a folder, so do this now and then. Atlas will remind you weekly."}</small></div></button>
-  ${isStandalone()?"":`<button class="opt" id="si"><span class="ic">📲</span><div><b>Install Atlas on the home screen</b><small>${isIOS?"Safari can clear websites that aren't installed after a week without use.":"Stops the browser clearing it when space runs low."}</small></div></button>`}
+  ${fsSupported()?`<button class="opt" id="sf"><span class="ic">📁</span><div><b>Save to a folder automatically</b><small>Recommended. Make a folder such as Documents / Footnotes. Every change is saved there, and it stays if the app is removed.</small></div></button>`:""}
+  <button class="opt" id="sz"><span class="ic">📦</span><div><b>Back up now, with photos</b><small>One .zip for Google Drive${isIOS?", iCloud":""} or Files. ${fsSupported()?"":"This phone doesn't let web apps save to a folder, so do this now and then. Footnotes will remind you weekly."}</small></div></button>
+  ${isStandalone()?"":`<button class="opt" id="si"><span class="ic">📲</span><div><b>Install Footnotes on the home screen</b><small>${isIOS?"Safari can clear websites that aren't installed after a week without use.":"Stops the browser clearing it when space runs low."}</small></div></button>`}
   <div class="actions"><button class="btn ghost" id="cx">Later</button></div>`,r=>{r.querySelector("#cx").onclick=closeModal;if(r.querySelector("#sf"))r.querySelector("#sf").onclick=async()=>{await connectFolder();if(FS.ok)closeModal()};r.querySelector("#sz").onclick=()=>{closeModal();exportZip()};if(r.querySelector("#si"))r.querySelector("#si").onclick=installHelp})}
-function firstRun(){S=blank("Me");modal(`<div style="text-align:center;padding:8px 0 4px"><div style="font-size:46px">🌏</div><h3 style="margin:6px 0 4px;font-size:26px">Welcome to Atlas</h3><p style="color:var(--muted);font-size:14px;line-height:1.5">Your travel journal. Everything stays on this phone — photos, memories and notes.</p></div>
+function firstRun(){S=blank("Me");modal(`<div style="text-align:center;padding:8px 0 4px"><img src="footnotes-192.png" alt="" width="76" height="76" style="border-radius:18px"><h3 style="margin:6px 0 4px;font-size:26px">Welcome to Footnotes</h3><p style="color:var(--muted);font-size:14px;line-height:1.5">Your travel journal. Everything stays on this phone — photos, memories and notes.</p></div>
   <label>What's your name?</label><input class="field" id="nm" placeholder="Your name">
   ${isIOS&&!isStandalone()?`<p style="font-size:12px;color:var(--accent2);margin-top:12px;line-height:1.5">iPhone tip: install first (Share → Add to Home Screen). Trips added in Safari don't move to the installed app.</p>`:""}
   <div class="actions" style="justify-content:stretch"><button class="btn ghost" id="imp1" style="flex:1;justify-content:center">Import my trips</button><button class="btn" id="go" style="flex:1;justify-content:center">Start my journal</button></div>
-  <button class="opt" id="had" style="margin-top:12px"><span class="ic">♻️</span><div><b>I've used Atlas before</b><small>Bring back my trips from my Atlas folder or a backup.</small></div></button>`,
+  <button class="opt" id="had" style="margin-top:12px"><span class="ic">♻️</span><div><b>I've used this app before</b><small>Bring back my trips from my journal folder or a backup.</small></div></button>`,
  r=>{r.querySelector("#go").onclick=()=>{const n=r.querySelector("#nm").value.trim();if(n)S.people[0].name=n;save();closeModal();refresh();toast("Search a city to drop your first pin")};
   r.querySelector("#had").onclick=()=>openRestore(true);
   r.querySelector("#imp1").onclick=()=>{const n=r.querySelector("#nm").value.trim();if(n)S.people[0].name=n;save();closeModal();refresh();TL.pick()}})}
@@ -1278,7 +1278,7 @@ async function fsSync(){FS.busy=true;FS.again=false;
 async function fsRestorePeople(j){for(const p of j.people){if(!p.photoPath)continue;const f=await fsRead(p.photoPath);if(f)await store.put("media",p.photo+":t",f)}}
 async function connectFolder(){if(!fsSupported())return toast("This browser can't save to a folder");
  let h;try{h=await window.showDirectoryPicker({id:"atlas",mode:"readwrite",startIn:"documents"})}catch(e){if(e.name==="AbortError")return;try{h=await window.showDirectoryPicker({mode:"readwrite"})}catch(e2){return}}
- FS.h=h;FS.ok=true;FS.md={};FS.day=null;await store.put("kv","fsMd",{});FS.base=(await fsRead("journal.json"))?"":"Atlas/";await store.put("kv","dir",h);await store.put("kv","dirBase",FS.base);
+ FS.h=h;FS.ok=true;FS.md={};FS.day=null;await store.put("kv","fsMd",{});/* folders from before the rename keep their Atlas subfolder */FS.base=(await fsRead("journal.json"))?"":(await fsRead("Atlas/journal.json"))?"Atlas/":"Footnotes/";await store.put("kv","dir",h);await store.put("kv","dirBase",FS.base);
  const j=await fsReadJournal();
  if(j&&j.visits.length&&(!S.visits.length||await confirmBox(`This folder already has a journal with ${j.visits.length} trips. Open that one? (Choose Cancel to save your current ${S.visits.length} trips into the folder instead.)`,"Open folder journal"))){
   await useState(j);toast(`Opened ${j.visits.length} trips from the folder`)}
@@ -1298,7 +1298,7 @@ async function useState(j){dropOldSample(j);j.faces=j.faces||{on:false};j.map=Ob
 /* ================= pick photos straight from the folder (no copies) ================= */
 const MEDIA_RE=/\.(jpe?g|png|webp|gif|heic|heif|avif|mp4|mov|m4v|3gp|webm)$/i;
 const knownPaths=()=>new Set(S.visits.flatMap(v=>v.media.map(m=>m.path).filter(Boolean)));
-async function openFolderBrowser(title,onDone){if(!FS.ok){if(!(FS.h&&await fsGrant()))return toast("Connect your Atlas folder first (⚙ Settings)")}
+async function openFolderBrowser(title,onDone){if(!FS.ok){if(!(FS.h&&await fsGrant()))return toast("Connect your journal folder first (⚙ Settings)")}
  const stack=[[FS.h.name,FS.h]],picked=new Map(),have=knownPaths();let files=[],shown=120,io=null;
  const curPath=()=>stack.slice(1).map(s=>s[0]).join("/");
  async function load(){const d=stack[stack.length-1][1],dirs=[];files=[];
@@ -1335,7 +1335,7 @@ async function addMediaRefs(items){const out=[];let i=0;
   out.push({id,kind,type:f.type||"",ext:(f.name.split(".").pop()||"jpg").toLowerCase().slice(0,5),added:today(),hasThumb:!!th,taken:m.taken,tsrc:m.src,lat:m.lat,lon:m.lon,path:it.path,own:false,name:f.name})}
  return out}
 function chooseSource(onFolder,onGallery){modal(`<h3>Add photos</h3>
-  <button class="opt" id="srcF"><span class="ic">📁</span><div><b>From my folder</b><small>Pick photos in ${esc(FS.h.name)}. Atlas just remembers where they are — no copies.</small></div></button>
+  <button class="opt" id="srcF"><span class="ic">📁</span><div><b>From my folder</b><small>Pick photos in ${esc(FS.h.name)}. Footnotes just remembers where they are — no copies.</small></div></button>
   <label class="opt" style="cursor:pointer"><span class="ic">🖼</span><div><b>From gallery / elsewhere</b><small>${canLink()?"Linked from where they are. No copies.":"A smaller copy is kept, because this browser can't link photos."}</small></div><input type="file" id="srcG" accept="image/*,video/*" multiple hidden></label>
   <div class="actions"><button class="btn ghost" id="cx">Cancel</button></div>`,
  r=>{r.querySelector("#cx").onclick=closeModal;r.querySelector("#srcF").onclick=onFolder;r.querySelector("#srcG").onclick=async e=>{if(!canLink())return;e.preventDefault();const fs=await pickLinked();closeModal();if(fs.length)onGallery(fs)};r.querySelector("#srcG").onchange=e=>{const fs=[...e.target.files];closeModal();if(fs.length)onGallery(fs)}})}
@@ -1350,12 +1350,12 @@ let warnHidden=false;
 function showWarnings(){const w=$("#warn");let html="";
  if(window.top!==window||!/github\.io$|localhost/.test(location.hostname)&&location.protocol!=="file:"&&!FS.ok&&!store.ok)
   html=`<span style="flex:1"><b>This is only a preview — nothing is kept here.</b> Use the real app: ${APP_URL}</span><span class="wa"><a href="${APP_URL}" target="_blank" rel="noopener">Open app</a></span>`;
- else if(!store.ok)html=`<span style="flex:1"><b>This browser isn't letting Atlas save</b> (private / incognito mode?). Open it in a normal Chrome or Safari tab.</span>`;
- else if(inApp)html=`<span style="flex:1"><b>You opened Atlas inside another app</b> (WhatsApp, Instagram…). Its browser wipes your data. Open it in ${isIOS?"Safari":"Chrome"} and install it.</span><span class="wa">${isAndroid?`<a href="intent://${APP_URL.replace("https://","")}#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>`:`<button class="wb" id="wcopy">Copy link</button>`}</span>`;
- else if(folderDue()&&!warnHidden)html=`<span style="flex:1"><b>Weekly folder save.</b> New changes aren't in your Atlas folder yet.</span><span class="wa"><button class="wb" id="wgrant">Save now</button></span><button class="wx" id="wx">×</button>`;
- else if(isIOS&&!isStandalone()&&!warnHidden)html=`<span style="flex:1"><b>iPhone: use Atlas from the home-screen icon.</b> Safari keeps a separate copy and can clear it. Share → Add to Home Screen.</span><button class="wx" id="wx">×</button>`;
+ else if(!store.ok)html=`<span style="flex:1"><b>This browser isn't letting Footnotes save</b> (private / incognito mode?). Open it in a normal Chrome or Safari tab.</span>`;
+ else if(inApp)html=`<span style="flex:1"><b>You opened Footnotes inside another app</b> (WhatsApp, Instagram…). Its browser wipes your data. Open it in ${isIOS?"Safari":"Chrome"} and install it.</span><span class="wa">${isAndroid?`<a href="intent://${APP_URL.replace("https://","")}#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>`:`<button class="wb" id="wcopy">Copy link</button>`}</span>`;
+ else if(folderDue()&&!warnHidden)html=`<span style="flex:1"><b>Weekly folder save.</b> New changes aren't in your journal folder yet.</span><span class="wa"><button class="wb" id="wgrant">Save now</button></span><button class="wx" id="wx">×</button>`;
+ else if(isIOS&&!isStandalone()&&!warnHidden)html=`<span style="flex:1"><b>iPhone: use Footnotes from the home-screen icon.</b> Safari keeps a separate copy and can clear it. Share → Add to Home Screen.</span><button class="wx" id="wx">×</button>`;
  else if(atRisk()&&!warnHidden)html=`<span style="flex:1"><b>Your trips are only inside this app.</b> Save them somewhere safe.</span><span class="wa"><button class="wb" id="wsafe">Keep safe</button></span><button class="wx" id="wx">×</button>`;
- else if(!isStandalone()&&!FS.ok&&!warnHidden&&MODE==="journal"&&!fsSupported())html=`<span style="flex:1"><b>Install Atlas</b> so your phone keeps your trips safe.</span><span class="wa"><button class="wb" id="winst">Install</button></span><button class="wx" id="wx">×</button>`;
+ else if(!isStandalone()&&!FS.ok&&!warnHidden&&MODE==="journal"&&!fsSupported())html=`<span style="flex:1"><b>Install Footnotes</b> so your phone keeps your trips safe.</span><span class="wa"><button class="wb" id="winst">Install</button></span><button class="wx" id="wx">×</button>`;
  w.innerHTML=html;w.classList.toggle("show",!!html);
  const g=$("#wgrant");if(g)g.onclick=fsReconnect;
  const c=$("#wcopy");if(c)c.onclick=()=>{try{navigator.clipboard.writeText(APP_URL);toast("Link copied — paste it in Safari")}catch(e){toast(APP_URL)}};

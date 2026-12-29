@@ -1,4 +1,4 @@
-"use strict"; // keeps every name in this file out of the rest of Atlas
+"use strict"; // keeps every name in this file out of the rest of Footnotes
 // Draws the journey film. makeFilm() works out the whole timeline once, then
 // film.draw(ctx, frame, scale) paints any single frame on a 1080 x 1920 stage.
 {
@@ -242,7 +242,7 @@
     if (z > 7000) { ctx.strokeStyle = css(T.state, .8); ctx.lineWidth = .8 / z; for (const r of map.L.s[0]) if (see(r)) ctx.stroke(r.path); }
     ctx.strokeStyle = css(T.line, .8); ctx.lineWidth = 1 / z; for (const r of map.L.c[lod]) if (see(r)) ctx.stroke(r.path); ctx.restore();
     const at = p => [p[0] * z + ox, p[1] * z + oy];
-    for (const l of film.legs) { if (l.m === 'link') continue; ctx.beginPath(); l.p.forEach((p, i) => { const q = at(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); const col = mix(T.col[l.trip % T.col.length], [150, 152, 176], .5); ctx.globalCompositeOperation = 'lighter'; /* softer than the video, to match Atlas */ for (const [lw, al] of z < 2500 && l.km < 2500 ? [[4, .1]] : [[14, .07], [7, .16]]) { ctx.lineWidth = lw; ctx.strokeStyle = css(col, al); ctx.stroke(); } ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = z < 2500 && l.km < 2500 ? 1.3 : 2; ctx.strokeStyle = css(col); ctx.stroke(); }
+    for (const l of film.legs) { if (l.m === 'link') continue; ctx.beginPath(); l.p.forEach((p, i) => { const q = at(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); const col = mix(T.col[l.trip % T.col.length], [150, 152, 176], .5); ctx.globalCompositeOperation = 'lighter'; /* softer than the video, to match Footnotes */ for (const [lw, al] of z < 2500 && l.km < 2500 ? [[4, .1]] : [[14, .07], [7, .16]]) { ctx.lineWidth = lw; ctx.strokeStyle = css(col, al); ctx.stroke(); } ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = z < 2500 && l.km < 2500 ? 1.3 : 2; ctx.strokeStyle = css(col); ctx.stroke(); }
     const boxes = [], list = tag(); ctx.font = '600 14px Inter, sans-serif'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = css(T.halo, .8); ctx.fillStyle = '#fff';
     for (const t of list) { const q = at(merc(t.p[0], t.p[1])); ctx.beginPath(); ctx.arc(q[0], q[1], z < 2500 ? 1.7 : 3, 0, TAU); ctx.fill(); const tw = ctx.measureText(t.n).width, x = q[0] + 8 + tw < w - 8 ? q[0] + 8 : q[0] - 8 - tw, k = [x - 4, q[1] - 11, x + tw + 4, q[1] + 11]; if (k[0] < 4 || k[1] < box.y - 20 || boxes.some(e => k[2] > e[0] && k[0] < e[2] && k[3] > e[1] && k[1] < e[3])) continue; boxes.push(k); ctx.strokeText(t.n, x, q[1] + 1); ctx.fillText(t.n, x, q[1] + 1); }
   }

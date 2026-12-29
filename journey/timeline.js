@@ -1,5 +1,5 @@
-"use strict"; // keeps every name in this file out of the rest of Atlas
-// Joins Google Timeline data to the Atlas journal: finds trips worth pinning, matches
+"use strict"; // keeps every name in this file out of the rest of Footnotes
+// Joins Google Timeline data to the Footnotes journal: finds trips worth pinning, matches
 // them to trips already there, marks home cities and draws the travel routes.
 {
   const DAY = 1440, iso = m => new Date(m * 6e4).toISOString().slice(0, 10), LIVED = "#6a9f92";
@@ -55,7 +55,7 @@
       ${H.length ? `<h4 class="tlh">You lived here</h4><p class="tlp">Highlighted in green, without a trip for every return.</p><div class="pick">${H.map(h => `<button type="button" class="chip tlhome ${lived.has(h.place) ? "on" : ""}" data-h="${esc(h.place)}">${esc(h.place)}</button>`).join("")}</div>` : ""}
       ${years.map(y => { const g = fresh.filter(s => s.start.startsWith(y)); return `<details class="tld"><summary>${y}<small>${g.length} trip${g.length > 1 ? "s" : ""}</small></summary>${g.map(line).join("")}</details>`; }).join("")}
       ${quick.length ? `<details class="tld"><summary>Quick stops<small>${quick.length}, left out</small></summary><p class="tlp">Airports, connections and places you only passed through. Tick any you want pinned.</p>${quick.map(line).join("")}</details>` : ""}
-      ${have.length ? `<details class="tld"><summary>Already in Atlas<small>${have.length}</small></summary>${have.map(s => `<p class="tlp" style="margin:8px 0">${esc(s.place)}, ${fmt(s.start)}</p>`).join("")}</details>` : ""}
+      ${have.length ? `<details class="tld"><summary>Already on your map<small>${have.length}</small></summary>${have.map(s => `<p class="tlp" style="margin:8px 0">${esc(s.place)}, ${fmt(s.start)}</p>`).join("")}</details>` : ""}
       <div class="actions tla"><button class="btn ghost" id="cx">Not now</button><button class="btn" id="ok"></button></div>`, r => {
       const ok = r.querySelector("#ok"), count = () => { const n = r.querySelectorAll("[data-k]:checked").length; ok.textContent = n ? `Add ${n} trip${n > 1 ? "s" : ""}` : "Save"; }; count();
       r.querySelectorAll("[data-k]").forEach(c => c.onchange = count); r.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const h = b.dataset.h; lived.has(h) ? lived.delete(h) : lived.add(h); b.classList.toggle("on", lived.has(h)); });
