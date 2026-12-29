@@ -1,6 +1,6 @@
 # Footnotes — Travel Journal
 
-A personal travel journal for your phone: a globe / flat world map with pins for every place you've been, memories as postcards, photos & videos, travel buddies, wishlist, state & district fills, yearly Wrapped and zip backups.
+A personal travel journal for your phone: a globe / flat world map with pins for every place you've been, memories as postcards, photos & videos, travel buddies, wishlist, state & district fills, yearly Wrapped, a shareable scrapbook (PDF or pictures) for each trip, and zip backups.
 
 **Install:** open https://kartik1610.github.io/FootNotes/ on your phone
 - Android (Chrome): ⋮ → Install app

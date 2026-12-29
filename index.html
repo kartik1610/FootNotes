@@ -158,7 +158,7 @@ body.areafill .country.visited{fill:#2d3c5f}
 .seg button{flex:1;padding:7px;border-radius:8px;font-size:13px;color:var(--muted)}
 .seg button.on{background:var(--accent);color:#1a0f0a;font-weight:600}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.postcard{background:#f6efe2;color:#3a2f25;border-radius:6px;padding:14px 16px 16px;position:relative;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(var(--r));min-height:190px}
+.postcard{background:#f6efe2;color:#3a2f25;border-radius:6px;padding:14px 16px 16px;position:relative;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(var(--r));min-height:212px}
 .postcard::before{content:"";position:absolute;left:58%;top:42px;bottom:18px;border-left:1px dashed #c9b99d}
 .postcard h5{font-family:Fraunces,serif;font-size:16px;width:55%;margin-top:20px}
 .postcard p{font-family:Caveat,cursive;font-size:20px;line-height:1.15;width:55%;margin-top:6px;white-space:pre-wrap}
@@ -166,6 +166,10 @@ body.areafill .country.visited{fill:#2d3c5f}
 .postmark{position:absolute;right:54px;top:76px;width:70px;height:70px;border:2px solid rgba(120,60,60,.45);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:9px;font-weight:700;color:rgba(120,60,60,.6);transform:rotate(-14deg);letter-spacing:.5px}
 .addr{position:absolute;right:14px;bottom:16px;width:36%;font-family:Caveat,cursive;font-size:17px}
 .addr div{border-bottom:1px solid #c9b99d;padding-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.stats{flex-wrap:wrap;right:12px}.stats .ml{flex:0 0 100%}.stats .mode{background:rgba(18,26,48,.8);pointer-events:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tpick .tlr{padding:7px 4px}
+.sbp{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}.sbp img{height:min(46vh,380px);border-radius:6px;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.sbs .sw{width:58px;height:58px;border-radius:8px;opacity:.32}.sbs .sw.on{opacity:1}
 .pcb{position:absolute;top:9px;display:flex;gap:6px;right:10px}
 .pcb button{font-size:12px;background:rgba(58,47,37,.08);color:#5a4636;padding:4px 9px;border-radius:6px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -519,7 +523,7 @@ const gHomes=root.append("g");
 const graticule=d3.geoGraticule10();
 let projVer=0,proj,path,W,H,baseScale,rot=[-78,-18,0],zoomK=1,view="globe";
 let dateF=null; // {from,to,label}
-let sel=new Set(),mode="any",sortBy="date",yearCap=null,showWish=true,current=null,tab="memories",pinMode=null;
+let sel=new Set(),mode="together",sortBy="date",yearCap=null,showWish=true,current=null,tab="memories",pinMode=null;
 
 function makeProj(){const r=$("#map").getBoundingClientRect();W=r.width;H=r.height;[gCountries,gStates,gDists].forEach(g=>g.selectAll("*").remove());projVer++;
  if(view==="globe"){baseScale=Math.min(W*.46,H*.38);proj=d3.geoOrthographic().scale(baseScale*zoomK).translate([W/2,H*.44]).rotate(rot).clipAngle(90)}
@@ -527,8 +531,11 @@ function makeProj(){const r=$("#map").getBoundingClientRect();W=r.width;H=r.heig
  path=d3.geoPath(proj)}
 const center=()=>[-proj.rotate()[0],-proj.rotate()[1]];
 const onFace=(lon,lat)=>view!=="globe"||d3.geoDistance([lon,lat],center())<Math.PI/2-.03;
-function filtered(){let vs=trips().filter(v=>dateF?v.start<=dateF.to&&v.end>=dateF.from:!yearCap||+v.start.slice(0,4)<=yearCap);if(!sel.size)return vs;const ids=[...sel];
- return vs.filter(v=>mode==="any"?ids.some(i=>v.people.includes(i)):ids.every(i=>v.people.includes(i)))}
+/* "Me" is on nearly every trip, so it never decides an "any of them" match when someone else is picked too */
+function byPeople(v){if(!sel.size)return true;const ids=[...sel],others=ids.filter(i=>i!=="me");
+ if(mode==="any")return(others.length?others:ids).some(i=>v.people.includes(i));
+ return ids.every(i=>v.people.includes(i))&&(mode!=="only"||v.people.every(i=>i==="me"||sel.has(i)))}
+function filtered(){let vs=trips().filter(v=>dateF?v.start<=dateF.to&&v.end>=dateF.from:!yearCap||+v.start.slice(0,4)<=yearCap);return vs.filter(byPeople)}
 const years=()=>[...new Set(trips().map(v=>+v.start.slice(0,4)))].sort();
 
 /* country looks: colour or photo pattern */
@@ -580,7 +587,7 @@ function draw(){if(!proj)return;const fv=filtered();const vc=new Set(fv.map(v=>v
  if(needS){statesF();adminLayer(gStates,ADM.st,ADM.stBy,"st",S.map.stateBorders,view==="globe"?1.7:1.8,sk)}else gStates.selectAll("*").remove();
  if(needD){distsF();adminLayer(gDists,ADM.di,ADM.diBy,"di",S.map.distBorders,view==="globe"?3.4:3.4,dk)}else gDists.selectAll("*").remove();
  if(window.TL)TL.draw();
- const ws=showWish?S.wishes:[];
+ const ws=showWish&&!sel.size?S.wishes:[];
  gWish.selectAll("g.pin").data(ws,d=>d.id).join(e=>{const g=e.append("g").attr("class","pin wish");g.append("circle").attr("class","dot").attr("r",7);g.append("circle").attr("class","core").attr("r",2.5);g.append("text").attr("x",10).attr("y",4);g.on("click",(ev,d)=>{ev.stopPropagation();openWish(d)});return g})
   .each(function(d){const p=proj([d.lon,d.lat]),vis=p&&onFace(d.lon,d.lat);d3.select(this).style("display",vis?null:"none").attr("transform",vis?pinAt(p):null).select("text").text(zoomK>1.8?d.place:"")});
  const big=S.photoPins&&zoomK>=1.2;
@@ -642,30 +649,35 @@ function tapPin(ev,d){const x=ev.clientX,y=ev.clientY,near=[];if(!x&&!y)return o
   <div class="actions">${zoomK<MAXZ*.9?`<button class="btn ghost" id="zh" style="margin-right:auto">Zoom in here</button>`:""}<button class="btn ghost" id="cx">Close</button></div>`,r=>{r.querySelector("#cx").onclick=closeModal;if(r.querySelector("#zh"))r.querySelector("#zh").onclick=()=>{closeModal();camera(d3.mean(L,v=>v.lon),d3.mean(L,v=>v.lat),zoomK*3,600)};r.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{closeModal();openPlace(S.visits.find(v=>v.id===b.dataset.pk))})})}
 
 /* ================= people bar, stats, list ================= */
+function modeText(){const o=[...sel].filter(i=>i!=="me");if(!o.length)return mode==="only"?"solo trips":"all my trips";const n=o.map(i=>esc(person(i).name)).join(" + ");return mode==="any"?"any of them":mode==="only"?"only "+n:"trips with "+n}
+/* tick the trips someone was on, instead of opening each one */
+function openTripPicker(p,done){const on=new Set(S.visits.filter(v=>v.people.includes(p.id)).map(v=>v.id)),by={};[...trips()].sort((a,b)=>b.start.localeCompare(a.start)).forEach(v=>(by[v.start.slice(0,4)]??=[]).push(v));
+ modal(`<h3>Trips with ${esc(p.name)}</h3><p class="tlp">Tick every trip ${esc(p.name)} was on.</p><div class="tpick">${Object.keys(by).sort().reverse().map(y=>`<div class="yr">${y}</div>`+by[y].map(v=>`<label class="tlr"><input type="checkbox" data-tv="${v.id}" ${on.has(v.id)?"checked":""}><span><b>${esc(v.place)}</b><small>${fmtShort(v.start)} – ${fmt(v.end)}</small></span></label>`).join("")).join("")||`<div class="empty">No trips yet.</div>`}</div>
+  <div class="actions"><button class="btn ghost" id="cx">Cancel</button><button class="btn" id="ok">Save</button></div>`,r=>{r.querySelector("#cx").onclick=()=>done?done():closeModal();
+  r.querySelector("#ok").onclick=()=>{r.querySelectorAll("[data-tv]").forEach(b=>{const v=S.visits.find(x=>x.id===b.dataset.tv);if(!v)return;const has=v.people.includes(p.id);if(b.checked&&!has)v.people.push(p.id);else if(!b.checked&&has){v.people=v.people.filter(i=>i!==p.id);if(!v.people.length)v.people=["me"]}});save();refresh();toast("Saved");done?done():closeModal()}})}
 function renderPeople(){const el=$("#people");
  el.innerHTML=`<button class="chip ${dateF?"on":""}" id="dfBtn">📅 ${dateF?esc(dateF.label):"All dates"}</button>`+(dateF?`<button class="addp" id="dfX" aria-label="Clear dates" style="border-style:solid">×</button>`:"")+S.people.map(p=>`<button class="chip ${sel.has(p.id)?"on":""}" data-id="${p.id}">${avatar(p)}${esc(p.name)}</button>`).join("")
   +`<button class="addp" id="addPerson" aria-label="People">+</button>`
   +(unnamedCount()?`<button class="chip facechip" id="nameFaces"><span class="av" style="background:#fff3">🙂</span>Name ${unnamedCount()} face${unnamedCount()>1?"s":""}</button>`:"")
   +`<button class="chip wl ${showWish?"on":""}" id="wlBtn"><span class="av" style="background:var(--wish)">☆</span>Wishlist ${S.wishes.length}</button>`
-  +(S.journey&&S.journey.data?`<button class="chip rt ${S.map.routes?"on":""}" id="rtBtn"><span class="av" style="background:var(--accent2)">↝</span>Routes</button>`:"")
-  +(sel.size>1?`<button class="mode" id="modeBtn">Showing: <b>${mode==="any"?"any of them":"all together"}</b> ⇄</button>`:"");
- el.querySelectorAll(".chip[data-id]").forEach(c=>c.onclick=()=>{const id=c.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);refresh()});
+  +(S.journey&&S.journey.data?`<button class="chip rt ${S.map.routes?"on":""}" id="rtBtn"><span class="av" style="background:var(--accent2)">↝</span>Routes</button>`:"");
+ el.querySelectorAll(".chip[data-id]").forEach(c=>c.onclick=()=>{const id=c.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);if(sel.size<2&&mode==="any"||!sel.size)mode="together";refresh()});
  $("#addPerson").onclick=openPeople;$("#dfBtn").onclick=openDates;if($("#dfX"))$("#dfX").onclick=()=>{dateF=null;refresh()};if($("#nameFaces"))$("#nameFaces").onclick=openFaceTagger;$("#wlBtn").onclick=()=>{showWish=!showWish;refresh()};if($("#rtBtn"))$("#rtBtn").onclick=()=>{S.map.routes=!S.map.routes;save();refresh()};
- const mb=$("#modeBtn");if(mb)mb.onclick=()=>{mode=mode==="any"?"together":"any";refresh()};hydrate(el)}
-function renderStats(){const fv=filtered();$("#stats").innerHTML=fv.length?[[fv.length,"trips"],[new Set(fv.map(v=>v.place+"|"+v.country)).size,"places"],[new Set(fv.map(v=>v.country)).size,new Set(fv.map(v=>v.country)).size===1?"country":"countries"],[fv.reduce((s,v)=>s+days(v),0),"days away"]].map(([b,s])=>`<div class="stat"><b>${b}</b><small>${s}</small></div>`).join(""):""}
-function renderList(){const fv=[...filtered()];const who=sel.size?[...sel].map(i=>person(i).name).join(mode==="any"?" or ":" + "):"";
+ hydrate(el)}
+function renderStats(){const fv=filtered();$("#stats").innerHTML=(sel.size?`<div class="ml"><button class="mode" id="modeBtn">Showing: <b>${modeText()}</b> ⇄</button></div>`:"")+(fv.length?[[fv.length,"trips"],[new Set(fv.map(v=>v.place+"|"+v.country)).size,"places"],[new Set(fv.map(v=>v.country)).size,new Set(fv.map(v=>v.country)).size===1?"country":"countries"],[fv.reduce((s,v)=>s+days(v),0),"days away"]].map(([b,s])=>`<div class="stat"><b>${b}</b><small>${s}</small></div>`).join(""):"");const mb=$("#modeBtn");if(mb)mb.onclick=()=>{const o=sel.size>1?["together","only","any"]:["together","only"];mode=o[(o.indexOf(mode)+1)%o.length];refresh()};}
+function renderList(){const fv=[...filtered()];const who=sel.size?[...sel].map(i=>person(i).name).join(mode==="any"?" or ":" + "):"";const homes=homeCities().filter(byPeople),lone=[...sel].filter(i=>i!=="me"&&!trips().some(v=>v.people.includes(i)));
  $("#dtitle").textContent=sel.size?`${who} · ${fv.length}`:`Journal · ${fv.length}`;
  const G={};
  if(sortBy==="date"){fv.sort((a,b)=>b.start.localeCompare(a.start));fv.forEach(v=>(G[v.start.slice(0,4)]??=[]).push(v))}
  else if(sortBy==="country"){fv.sort((a,b)=>a.country.localeCompare(b.country)||b.start.localeCompare(a.start));fv.forEach(v=>(G[v.country]??=[]).push(v))}
  else if(sortBy==="people"){fv.sort((a,b)=>b.people.length-a.people.length);fv.forEach(v=>{const k=v.people.length===1?"Solo":v.people.length+" people";(G[k]??=[]).push(v)})}
  else{fv.sort((a,b)=>a.place.localeCompare(b.place));G["A – Z"]=fv}
- $("#list").innerHTML=`<button class="btn ghost" id="impT" style="width:100%;justify-content:center;margin:2px 0 6px">Import trips from a file</button>`+(homeCities().length?`<div class="yr">Home cities</div>`+homeCities().map(v=>`<div class="item" data-id="${v.id}"><div class="thumb" ${coverOf(v)?bg(coverOf(v)):`style="background-image:url('${sceneURI(v.place+"hero")}')"`}><i style="background:#6a9f92"></i></div><div style="min-width:0"><h4>${esc(v.place)}</h4><p>${esc(v.country)} · ${homeYears(v)}</p><p>${v.memories.length} memories · ${v.media.length} photos & videos</p></div></div>`).join(""):"")+(fv.length?(sortBy==="date"?Object.entries(G).reverse():Object.entries(G)).map(([k,vs])=>`<div class="yr">${esc(k)}</div>`+vs.map(v=>{const c=coverOf(v);return`
+ $("#list").innerHTML=`<button class="btn ghost" id="impT" style="width:100%;justify-content:center;margin:2px 0 6px">Import trips from a file</button>`+(homes.length?`<div class="yr">Home cities</div>`+homes.map(v=>`<div class="item" data-id="${v.id}"><div class="thumb" ${coverOf(v)?bg(coverOf(v)):`style="background-image:url('${sceneURI(v.place+"hero")}')"`}><i style="background:#6a9f92"></i></div><div style="min-width:0"><h4>${esc(v.place)}</h4><p>${esc(v.country)} · ${homeYears(v)}</p><p>${v.memories.length} memories · ${v.media.length} photos & videos</p></div></div>`).join(""):"")+(fv.length?(sortBy==="date"?Object.entries(G).reverse():Object.entries(G)).map(([k,vs])=>`<div class="yr">${esc(k)}</div>`+vs.map(v=>{const c=coverOf(v);return`
   <div class="item" data-id="${v.id}"><div class="thumb" ${c?bg(c):`style="background-image:url('${sceneURI(v.place+"hero")}')"`}><i style="background:${v.color||"#d98a6a"}"></i></div>
    <div style="min-width:0"><h4>${esc(v.place)}</h4><p>${esc(v.country)} · ${fmtShort(v.start)} – ${fmt(v.end)}</p><p>${v.memories.length} memories · ${v.media.length} photos & videos</p>${v.people.some(i=>i!=="me")?`<p>With ${esc(v.people.filter(i=>i!=="me").map(i=>person(i).name).join(", "))}</p>`:""}</div>
    <div class="faces">${v.people.map(i=>avatar(person(i))).join("")}</div></div>`}).join("")).join("")
-  :`<div class="empty">${trips().length?(sel.size?`No trips where ${esc(who)} were all together${dateF?" in these dates":" yet"}.`:"No trips in these dates."):"No trips yet.<br>Search a city above to drop your first pin, or import your trips."}</div>`);
- $("#impT").onclick=()=>TL.pick();
+  :`<div class="empty">${trips().length?(sel.size?(lone.length?`${esc(person(lone[0]).name)} isn't on any trip yet.<br><button class="btn" id="tagT" style="margin-top:12px">Choose trips with ${esc(person(lone[0]).name)}</button>`:`No trips match ${esc(who)}${dateF?" in these dates":""}.`):"No trips in these dates."):"No trips yet.<br>Search a city above to drop your first pin, or import your trips."}</div>`);
+ $("#impT").onclick=()=>TL.pick();if($("#tagT"))$("#tagT").onclick=()=>openTripPicker(person(lone[0]));
  $("#list").querySelectorAll(".item").forEach(it=>it.onclick=()=>{const v=S.visits.find(x=>x.id===it.dataset.id);tuck();flyTo(v,()=>openPlace(v))});hydrate($("#list"))}
 $("#sort").onchange=e=>{sortBy=e.target.value;renderList()};
 const wideScreen=()=>matchMedia("(min-width:900px)").matches;
@@ -768,10 +780,11 @@ function openWish(w){modal(`<h3>☆ ${esc(w.place)}</h3><div style="color:var(--
   r.querySelector("#ok").onclick=()=>openVisitForm({place:w.place,country:w.country,lat:w.lat,lon:w.lon})})}
 
 /* ================= people ================= */
-function openPeople(){modal(`<h3>Travel buddies</h3>${S.people.map(p=>`<div class="prow">${avatar(p)}<span class="who">${esc(p.name)}${p.id==="me"?" <small style='color:var(--muted)'>(you)</small>":""}</span>${faceCount(p.id)?`<button class="ibtn" data-ph="${p.id}">📷 ${faceCount(p.id)}</button>`:""}<button class="ibtn" data-e="${p.id}">Edit</button></div>`).join("")}
+function openPeople(){modal(`<h3>Travel buddies</h3>${S.people.map(p=>`<div class="prow">${avatar(p)}<span class="who">${esc(p.name)}${p.id==="me"?" <small style='color:var(--muted)'>(you)</small>":""}</span>${faceCount(p.id)?`<button class="ibtn" data-ph="${p.id}">📷 ${faceCount(p.id)}</button>`:""}${p.id!=="me"?`<button class="ibtn" data-tp="${p.id}">Trips ${trips().filter(v=>v.people.includes(p.id)).length}</button>`:""}<button class="ibtn" data-e="${p.id}">Edit</button></div>`).join("")}
   <div class="actions"><button class="btn ghost" id="cx">Close</button><button class="btn" id="add">+ Add person</button></div>`,
  r=>{r.querySelector("#cx").onclick=closeModal;r.querySelector("#add").onclick=()=>openPersonForm(null,()=>openPeople());
   r.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>openPersonForm(person(b.dataset.e),()=>openPeople()));
+  r.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>openTripPicker(person(b.dataset.tp),()=>openPeople()));
   r.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>openPersonPhotos(person(b.dataset.ph)))})}
 function openPersonForm(p,done){const isEdit=!!p;let photoFile=null;
  modal(`<h3>${isEdit?"Edit "+esc(p.name):"Add a travel buddy"}</h3>
@@ -801,6 +814,7 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
  <div class="body">
   <div class="with">${v.people.map(i=>{const p=person(i);return`<span class="chip on">${avatar(p)}${esc(p.name)}</span>`}).join("")}</div>
   ${window.TL?TL.placeLine(v):""}
+  <button class="btn ghost" id="scrap" style="margin:0 0 14px">📖 Make a scrapbook</button>
   <div class="tabs">
    <button data-t="memories" class="${tab==="memories"?"on":""}">Memories<span class="count">${v.memories.length}</span></button>
    <button data-t="photos" class="${tab==="photos"?"on":""}">Photos<span class="count">${v.media.length}</span></button>
@@ -814,8 +828,8 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
      <div class="stamp" ${ph?bg(ph):`style="background-image:url('${sceneURI(v.place+i)}')"`}></div>
      <div class="postmark">${esc(v.place.toUpperCase().slice(0,12))}<br>${fmtShort(m.date)}<br>${(m.date||"").slice(0,4)}</div>
      <h5>${esc(m.title)}</h5><p>${esc(m.text)}</p>
-     <div class="addr"><div>To: future me</div><div>${v.people.length>1?"with "+esc(v.people.filter(i=>i!=="me").map(i=>person(i).name).join(", ")):v.home?"home, "+esc(v.place):"solo trip"}</div></div>
-    </div>`}).join("")||`<div class="empty">No memories yet.<br>Write the first postcard to future you.</div>`}</div>`:""}
+     <div class="addr" data-editm="${i}">${addrOf(v,m).map(l=>`<div>${esc(l)}</div>`).join("")}</div>
+    </div>`}).join("")||`<div class="empty">No memories yet.<br>Write your first postcard.</div>`}</div>`:""}
   ${tab==="photos"?`<div class="row"><label class="btn" style="cursor:pointer">＋ Add photos / videos<input type="file" id="upl" accept="image/*,video/*" multiple hidden></label>${FS.h&&MODE==="journal"?`<button class="btn ghost" id="uplF">📁 From my folder</button>`:""}</div>
    ${v.lost?`<button class="opt" id="lostB" style="margin:0 0 12px"><span class="ic">⚠️</span><div><b>${v.lost.length} photo${v.lost.length>1?"s were":" was"} moved or deleted</b><small>Tap to find or remove.</small></div></button>`:""}
    ${photoGrid(v,cov)}
@@ -841,7 +855,7 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
    <button class="btn ghost" id="seeMap">See it on the map</button>`:""}
  </div>`;
  const I=$("#imm");hydrate(I);
- I.querySelector("#back").onclick=closePlace;I.querySelector("#edit").onclick=()=>openVisitForm(v);
+ I.querySelector("#back").onclick=closePlace;I.querySelector("#edit").onclick=()=>openVisitForm(v);I.querySelector("#scrap").onclick=()=>Scrapbook.open(v);
  I.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;const y=I.scrollTop;renderPlace();I.scrollTop=Math.min(y,I.querySelector(".hero").offsetHeight)});
  if(tab==="memories"){I.querySelector("#addMem").onclick=()=>openMemory(v,null);
   I.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePostcard(v,+b.dataset.share));
@@ -865,17 +879,20 @@ function renderPlace(){const v=current;if(!v)return;const n=nights(v),cov=coverO
   I.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>setLook({photo:b.dataset.cp}));
   I.querySelector("#seeMap").onclick=()=>{closePlace();flyTo(v)}}}
 
+/* the two lines on the right of a postcard: the place, unless the person wrote something else (or cleared it) */
+const placeAddr=v=>v.place+"\n"+v.country,addrOf=(v,m)=>(m.to===undefined?placeAddr(v):m.to).split("\n").map(s=>s.trim()).filter(Boolean).slice(0,2);
 function openMemory(v,m){const isEdit=!!m;const photos=v.media.filter(x=>x.kind!=="video"||x.hasThumb);let pick=m?m.photo:null;
  modal(`<h3>${isEdit?"Edit memory":"New memory · "+esc(v.place)}</h3>
   <label>Title</label><input class="field" id="mt" value="${isEdit?esc(m.title):""}" placeholder="Sunrise at Tiger Hill">
   <label>Date</label><input type="date" class="field" id="md" value="${isEdit?m.date:v.home?today():v.start}">
-  <label>What happened?</label><textarea id="mx" placeholder="Write it like a postcard to future you…">${isEdit?esc(m.text):""}</textarea>
+  <label>What happened?</label><textarea id="mx" placeholder="Write it like a postcard…">${isEdit?esc(m.text):""}</textarea>
+  <label>Address side <small style="color:var(--muted)">(two lines, or leave it empty)</small></label><textarea id="mto" rows="2" style="min-height:0;height:68px" placeholder="Nothing here">${esc(isEdit&&m.to!==undefined?m.to:placeAddr(v))}</textarea>
   ${photos.length?`<label>Stamp photo</label><div class="swatches">${photos.map(p=>`<button class="sw ${pick===p.id?"on":""}" data-sp="${p.id}" ${bg(p)} style="width:48px;height:48px;border-radius:8px"></button>`).join("")}</div>`:""}
   <div class="actions">${isEdit?`<button class="btn danger" id="del" style="margin-right:auto">Delete</button>`:""}<button class="btn ghost" id="cx">Cancel</button><button class="btn" id="ok">Save postcard</button></div>`,
  r=>{r.querySelector("#cx").onclick=closeModal;
   r.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{pick=pick===b.dataset.sp?null:b.dataset.sp;r.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x.dataset.sp===pick))});
   if(isEdit)r.querySelector("#del").onclick=async()=>{if(await confirmBox("Delete this memory?")){v.memories=v.memories.filter(x=>x!==m);save();renderPlace()}};
-  r.querySelector("#ok").onclick=()=>{const t=r.querySelector("#mt").value.trim();if(!t)return toast("Give it a title");const rec={id:isEdit?m.id:uid(),title:t,text:r.querySelector("#mx").value,date:r.querySelector("#md").value||(v.home?today():v.start),photo:pick};
+  r.querySelector("#ok").onclick=()=>{const t=r.querySelector("#mt").value.trim();if(!t)return toast("Give it a title");const rec={id:isEdit?m.id:uid(),title:t,text:r.querySelector("#mx").value,date:r.querySelector("#md").value||(v.home?today():v.start),photo:pick,to:r.querySelector("#mto").value===placeAddr(v)?undefined:r.querySelector("#mto").value.trim()};
    if(isEdit)Object.assign(m,rec);else v.memories.push(rec);v.memories.sort((a,b)=>a.date.localeCompare(b.date));save();closeModal();tab="memories";renderPlace();toast("Postcard saved")}})}
 
 /* ================= lightbox ================= */
@@ -1098,8 +1115,8 @@ async function sharePostcard(v,i){const m=v.memories[i];const c=document.createE
  const im=await loadImg(ph?await srcFor(ph.id,ph.kind==="video"):sceneURI(v.place+i));x.fillStyle="#fff";x.fillRect(930,50,220,270);if(im)drawCover(x,im,945,65,190,240);
  x.save();x.translate(860,300);x.rotate(-.25);x.strokeStyle="rgba(120,60,60,.5)";x.lineWidth=4;x.beginPath();x.arc(0,0,95,0,7);x.stroke();x.fillStyle="rgba(120,60,60,.65)";x.font="700 24px Inter";x.textAlign="center";x.fillText(v.place.toUpperCase().slice(0,12),0,-18);x.fillText(fmt(m.date),0,18);x.restore();
  x.fillStyle="#3a2f25";x.font="700 50px Fraunces, serif";wrapText(x,m.title,60,120,600,56,2);x.font="500 46px Caveat, cursive";wrapText(x,m.text,60,250,600,52,8);
- x.font="500 40px Caveat, cursive";x.fillText("To: future me",740,560);x.fillText(v.people.length>1?"with "+v.people.filter(i=>i!=="me").map(i=>person(i).name).join(", "):"solo trip",740,640);
- x.strokeStyle="#c9b99d";[575,655].forEach(y=>{x.beginPath();x.moveTo(740,y);x.lineTo(1140,y);x.stroke()});x.font="600 22px Inter";x.fillStyle="#9b8a72";x.fillText("Footnotes · "+v.country,60,740);
+ x.font="500 40px Caveat, cursive";const to=addrOf(v,m);to.forEach((l,k)=>x.fillText(l,740,560+k*80,400));
+ x.strokeStyle="#c9b99d";[575,655].slice(0,to.length).forEach(y=>{x.beginPath();x.moveTo(740,y);x.lineTo(1140,y);x.stroke()});x.font="600 22px Inter";x.fillStyle="#9b8a72";x.fillText("Footnotes · "+v.country,60,740);
  c.toBlob(b=>showImage(b,`${slug(v.place)}_postcard.png`,"Postcard"),"image/png")}
 
 /* ================= wrapped ================= */
@@ -1389,6 +1406,7 @@ if($("#wsafe"))$("#wsafe").onclick=openSafe;
 <script src="journey/sound.js"></script>
 <script src="journey/export.js"></script>
 <script src="journey/timeline.js"></script>
+<script src="journey/scrapbook.js"></script>
 <script src="journey/journey.js"></script>
 </body>
 </html>

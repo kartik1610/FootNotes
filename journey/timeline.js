@@ -80,13 +80,13 @@
 
   // ---------- on the map ----------
   let keys = new Set(), lines = null, linesFor = null;
-  const livedNow = () => homeCities().filter(h => (!sel.size || (mode === "any" ? [...sel].some(i => h.people.includes(i)) : [...sel].every(i => h.people.includes(i)))) && (dateF ? h.start <= dateF.to && h.end >= dateF.from : !yearCap || +h.start.slice(0, 4) <= yearCap));
+  const livedNow = () => homeCities().filter(h => byPeople(h) && (dateF ? h.start <= dateF.to && h.end >= dateF.from : !yearCap || +h.start.slice(0, 4) <= yearCap));
   function shade(vc, sk, dk) { // home areas, unless a trip already fills them
     keys = new Set(); for (const h of livedNow()) { vc.add(h.country); const a = areaOf(h), k = a.key.slice(2); if (a.lvl === "district" && !dk.has(k)) { dk.add(k); keys.add(a.key); } else if (a.lvl === "state" && !sk.has(k)) { sk.add(k); keys.add(a.key); } else if (a.lvl === "country") filled.add(h.country); }
   }
   const fill = (key, other) => keys.has(key) ? LIVED : other;
   function routes() {
-    const j = J(); if (!j || !S.map.routes || (sel.size && !sel.has("me"))) return null; const tag = j.data.trips.length + "|" + yearCap + (dateF ? dateF.from + dateF.to : ""); if (linesFor === j.data && lines && lines.tag === tag) return lines;
+    const j = J(); if (!j || !S.map.routes || [...sel].some(i => i !== "me") || (sel.size && mode === "only")) return null; const tag = j.data.trips.length + "|" + yearCap + (dateF ? dateF.from + dateF.to : ""); if (linesFor === j.data && lines && lines.tag === tag) return lines;
     const seen = new Set(), c = []; for (const t of j.data.trips) { const a = iso(t.legs[0].t0), b = iso(t.legs[t.legs.length - 1].t1); if (t.odd || (dateF ? a > dateF.to || b < dateF.from : yearCap && +a.slice(0, 4) > yearCap)) continue; for (const l of t.legs) { const k = [l.a, l.b].sort().join("|") + (l.m === "plane"); if (seen.has(k)) continue; seen.add(k); const p = [[j.data.places[l.a][1], j.data.places[l.a][0]]], step = Math.max(2, Math.ceil(l.g.length / 24) * 2); for (let i = 0; i < l.g.length; i += step) p.push([l.g[i + 1] / 1000, l.g[i] / 1000]); p.push([j.data.places[l.b][1], j.data.places[l.b][0]]); c.push(p); } }
     lines = { type: "MultiLineString", coordinates: c, tag }; linesFor = j.data; return lines;
   }
