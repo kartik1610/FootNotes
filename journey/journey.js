@@ -182,6 +182,6 @@
     periods(); tripList(); summary(within().filter(chosen)); build();
   }
   $('load').onclick = $('first').onclick = () => TL.pick();
-  // sync: Atlas swapped its journal (restore, sample mode, newer file) while this tab exists
+  // sync: Atlas swapped its journal (restore, newer file) while this tab exists
   window.Journey = { open: () => openTab(), show: (a, b) => openTab(a, b), pause: halt, sync: () => { if (visible() && TL.J() !== shown) openTab(); }, film: () => film };
 }

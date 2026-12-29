@@ -384,7 +384,7 @@ const store=(()=>{let db=null;const mem={kv:new Map(),media:new Map()};
 
 /* ================= state ================= */
 let S=null;
-const blank=name=>({v:1,people:[{id:"me",name:name||"Me",color:PCOLORS[0]}],visits:[],wishes:[],looks:{},photoPins:true,lastBackup:null,sample:false,map:mapDefaults(),faces:{on:false}});
+const blank=name=>({v:1,people:[{id:"me",name:name||"Me",color:PCOLORS[0]}],visits:[],wishes:[],looks:{},photoPins:true,lastBackup:null,map:mapDefaults(),faces:{on:false}});
 const mapDefaults=()=>({stateBorders:true,distBorders:true,fillBy:"state",color:null});
 const DEFAULT_FILL="#b98f63";
 let saveT=null;const MODE="journal";
@@ -451,7 +451,7 @@ async function addMediaFiles(files,metas){
 }
 async function deleteMediaItem(m){if(!m||m.kind==="gen")return;if(m.path&&m.own&&FS.ok&&MODE==="journal")fsDel(m.path);for(const f of (m.faces||[]))await store.del("media","face_"+f.id+":t");await deleteMedia(m.id)}
 async function deleteMedia(id){await store.del("media",id);await store.del("media",id+":h");await store.del("media",id+":t");[id,id+":t"].forEach(k=>{if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}})}
-/* generated sample scenery */
+/* drawn scenery for places without a photo */
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^(h>>>15),2246822507),h=Math.imul(h^(h>>>13),3266489909),(h^=h>>>16)>>>0)/4294967296)}
 const SKIES=[["#b98a7e","#d8c0a0"],["#33506b","#4b4a70"],["#cdb98c","#c49a80"],["#8db4bd","#6f8fb0"],["#b39ab5","#98a9c4"],["#1c2f3d","#3a5768"],["#d9cbb5","#c9a68e"],["#93a8c6","#b4cad6"]];
 const sceneCache={};
@@ -892,7 +892,7 @@ async function renderLB(){const v=lbV,m=v.media[lbI];if(!m){$("#lb").classList.r
  if(full)el.src=full;
  $("#lbx").onclick=()=>{$("#lb").classList.remove("show");$("#lb").innerHTML="";renderPlace()};
  $("#lbc").onclick=()=>{v.cover=m.id;save();renderLB();toast("Set as cover")};if($("#lbf"))$("#lbf").onclick=()=>openPhotoFaces(v,m);
- $("#lbs").onclick=async()=>{if(m.kind==="gen")return toast("Sample image");if(m.path&&!FS.ok&&FS.h)await fsReconnect();const b=await originalOf(m,true);if(!b)return toast("The original photo isn't available here");shareBlob(b,`${slug(v.place)}_${lbI+1}.${m.ext}`,v.place)};
+ $("#lbs").onclick=async()=>{if(m.path&&!FS.ok&&FS.h)await fsReconnect();const b=await originalOf(m,true);if(!b)return toast("The original photo isn't available here");shareBlob(b,`${slug(v.place)}_${lbI+1}.${m.ext}`,v.place)};
  $("#lbd").onclick=async()=>{if(!await confirmBox("Delete this "+(m.kind==="video"?"video":"photo")+" from the journal?"+(m.link||(m.path&&!m.own)?" The original stays where it is on your device.":"")))return;await deleteMediaItem(m);v.media.splice(lbI,1);if(v.cover===m.id)v.cover=null;v.memories.forEach(x=>{if(x.photo===m.id)x.photo=null});Object.values(S.looks).forEach(l=>{if(l.photo===m.id)delete l.photo});save();syncPatterns();lbI=Math.min(lbI,v.media.length-1);if(lbI<0){$("#lb").classList.remove("show");renderPlace()}else renderLB()};
  let sx=null;const st=$("#stage");st.ontouchstart=e=>{sx=e.touches[0].clientX};st.ontouchend=e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){lbI=(lbI+(dx<0?1:-1)+v.media.length)%v.media.length;renderLB()}}}
 
@@ -1129,7 +1129,7 @@ async function wrappedImage(year,d){const c=document.createElement("canvas");c.w
 $("#wrapBtn").onclick=()=>openWrapped();
 
 /* ================= backup / restore ================= */
-const backupDue=()=>S&&S.visits.length>0&&!S.sample&&(!S.lastBackup||(new Date(today())-new Date(S.lastBackup))/864e5>30);
+const backupDue=()=>S&&S.visits.length>0&&(!S.lastBackup||(new Date(today())-new Date(S.lastBackup))/864e5>30);
 async function exportZip(){if(typeof JSZip==="undefined")return toast("Zip library missing");toast("Preparing backup…");let missed=0,done=0;const nAll=S.visits.reduce((s,v)=>s+v.media.length,0);if(FS.h&&!FS.ok)await fsGrant();await grantLinks();
  const z=new JSZip(),st=JSON.parse(JSON.stringify(S));
  for(const v of st.visits){const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'Place';const folder=`${fold(v.country)}/${fold(v.place)}_${v.start.slice(0,7)}`;
@@ -1187,7 +1187,6 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
   <button class="opt" id="pp"><span class="ic">🖼</span><div><b>Photo pins: ${S.photoPins?"On":"Off"}</b><small>Show each trip's cover photo inside its pin when you zoom in.</small></div></button>
   <button class="opt" id="ppl"><span class="ic">👯</span><div><b>Travel buddies</b><small>Add, rename or set photos for people.</small></div></button>
   <button class="opt" id="ins"><span class="ic">📲</span><div><b>Install on home screen</b><small>${isStandalone()?"Installed ✓":"Open it like an app, works offline."}</small></div></button>
-  ${S.sample&&MODE==="journal"?`<button class="opt" id="smp"><span class="ic">🧹</span><div><b>Remove sample trips</b><small>Start your own journal.</small></div></button>`:""}
   <button class="opt" id="wipe"><span class="ic">⚠️</span><div><b>Erase everything</b><small>Deletes all trips and media from this phone.</small></div></button>
   <p style="font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5">${est?est+". ":""}${persisted?"Storage is protected from automatic clean-up.":"Tip: install the app so the phone keeps your data safe."}${store.ok?"":"<br><b style='color:var(--accent2)'>Preview mode — nothing is saved here.</b>"}</p>
   <div class="actions"><button class="btn" id="cx">Done</button></div>`,
@@ -1206,7 +1205,7 @@ async function openSettings(){let est="";try{if(navigator.storage&&navigator.sto
   r.querySelectorAll("[data-dc]").forEach(b=>b.onclick=()=>{S.map.color=b.dataset.dc||null;keep()});if(r.querySelector("#dcC"))r.querySelector("#dcC").onchange=e=>{S.map.color=e.target.value;keep()};
   r.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>{S.map.colorBy=b.dataset.cb;keep()});if(r.querySelector("#shuf"))r.querySelector("#shuf").onclick=()=>{S.map.seed=uid();keep()};
   r.querySelectorAll("[data-sc]").forEach(b=>b.onchange=()=>{(S.map.stateColors=S.map.stateColors||{})[b.dataset.sc]=b.value;keep()});if(r.querySelector("#scR"))r.querySelector("#scR").onclick=()=>{S.map.stateColors={};keep()};r.querySelector("#ppl").onclick=openPeople;r.querySelector("#ins").onclick=installHelp;
-  const sm=r.querySelector("#smp");if(sm)sm.onclick=async()=>{if(await confirmBox("Remove all sample trips and people?","Remove")){const me=S.people[0].name;S=blank(me==="Me"?"Me":me);save();refresh();syncPatterns()}};
+  
   r.querySelector("#wipe").onclick=async()=>{if(!await confirmBox("Erase every trip, memory, photo and video on this phone? Make a backup first if you might want them.","Erase all"))return;await store.clear("media");dropURLs();S=blank(S.people[0].name);try{localStorage.removeItem("atlas_state")}catch(e){}await saveNow();sel.clear();refresh();syncPatterns();toast("Erased")}})}
 $("#gear").onclick=openSettings;
 
@@ -1219,7 +1218,7 @@ async function installHelp(){if(isStandalone())return toast("Already installed �
  modal(`<h3>Install Atlas</h3>${isIOS?`<p style="font-size:14px;line-height:1.7">1. Open this page in <b>Safari</b><br>2. Tap the <b>Share</b> button (□↑)<br>3. Choose <b>Add to Home Screen</b><br>4. Open Atlas from your home screen</p><p style="font-size:12px;color:var(--accent2);margin-top:10px">On iPhone, trips added in Safari stay in Safari — install first, then start adding trips from the home-screen app.</p>`
   :`<p style="font-size:14px;line-height:1.7">1. Open this page in <b>Chrome</b><br>2. Tap the <b>⋮</b> menu<br>3. Choose <b>Install app</b> / <b>Add to Home screen</b></p>`}<div class="actions"><button class="btn" id="cx">Got it</button></div>`,r=>r.querySelector("#cx").onclick=closeModal)}
 
-/* ================= first run + sample ================= */
+/* ================= first run ================= */
 function openRestore(fresh){modal(`<h3>Bring back your journal</h3>${fsSupported()?`<button class="opt" id="rf"><span class="ic">📁</span><div><b>From my Atlas folder</b><small>Choose the same folder as before. Trips, memories and photo previews return.</small></div></button>`:""}
   <label class="opt" style="cursor:pointer"><span class="ic">📦</span><div><b>From a backup file</b><small>An Atlas .zip, with your photos.</small></div><input type="file" accept=".zip,application/zip" id="rz" hidden></label><div class="actions"><button class="btn ghost" id="cx">${fresh?"Back":"Cancel"}</button></div>`,
  r=>{r.querySelector("#cx").onclick=()=>fresh?firstRun():closeModal();if(r.querySelector("#rf"))r.querySelector("#rf").onclick=async()=>{await connectFolder();if(S.visits.length)closeModal()};r.querySelector("#rz").onchange=e=>{const f=e.target.files[0];closeModal();if(f)importZip(f)}})}
@@ -1285,7 +1284,15 @@ async function connectFolder(){if(!fsSupported())return toast("This browser can'
   await useState(j);toast(`Opened ${j.visits.length} trips from the folder`)}
  else{if(j&&j.visits.length)await fsWrite(B("older/journal_replaced.json"),JSON.stringify(j));toast("Saving everything into the folder…");await saveNow();await new Promise(r=>{const w=()=>FS.busy?setTimeout(w,300):r();setTimeout(w,300)});toast("✓ Journal saved in your folder")}
  showWarnings()}
-async function useState(j){j.faces=j.faces||{on:false};j.map=Object.assign(mapDefaults(),j.map||{});j.looks=j.looks||{};j.wishes=j.wishes||[];if(j.photoPins===undefined)j.photoPins=true;j.visits.forEach(locate);
+/* Early versions came with made-up trips. Take those out and nothing else: anything the person added to one keeps that trip. */
+const OLD_MEM=["MG Marg at night","Tsomgo Lake","Tiger Hill, 4:30 am","Solang snow fight","New Year on the beach","Ubud rice terraces","Chinatown food crawl","Solo by the Seine","Amer Fort"],OLD_PPL={an:"Ananya",ro:"Rohan",am:"Aman",ma:"Mom & Dad"};
+function dropOldSample(j){delete j.sample;delete j.isSample;const gen=m=>m.kind==="gen",ids=new Set(j.visits.flatMap(v=>v.media.filter(gen).map(m=>m.id)));if(!ids.size)return 0;const n=j.visits.length;
+ j.visits=j.visits.filter(v=>{if(!v.media.some(gen))return true;v.media=v.media.filter(m=>!gen(m));if(ids.has(v.cover))v.cover=null;v.memories=v.memories.filter(m=>!OLD_MEM.includes(m.title)||(m.photo&&!ids.has(m.photo)));v.memories.forEach(m=>{if(ids.has(m.photo))m.photo=null});return v.media.length||v.memories.length||v.notes.length||(v.lost||[]).length});
+ const used=new Set(j.visits.flatMap(v=>v.people));j.people=j.people.filter(p=>!(OLD_PPL[p.id]===p.name&&!p.photo&&!used.has(p.id)));
+ j.wishes=(j.wishes||[]).filter(w=>!(!w.why&&[35.012,64.147,34.153].includes(w.lat)));
+ for(const[k,l]of Object.entries(j.looks||{}))if(ids.has(l.photo)||(l.color==="#9be38a"&&/Sikkim/.test(k))||(l.color==="#7ad0ff"&&/Himachal/.test(k)))delete j.looks[k];
+ return n-j.visits.length||1}
+async function useState(j){dropOldSample(j);j.faces=j.faces||{on:false};j.map=Object.assign(mapDefaults(),j.map||{});j.looks=j.looks||{};j.wishes=j.wishes||[];if(j.photoPins===undefined)j.photoPins=true;j.visits.forEach(locate);
  S=j;sel.clear();yearCap=null;await fsRestorePeople(j).catch(()=>{});dropURLs();await store.put("kv",stateKey(),S);refresh();syncPatterns()}
 
 /* ================= pick photos straight from the folder (no copies) ================= */
@@ -1335,8 +1342,6 @@ function chooseSource(onFolder,onGallery){modal(`<h3>Add photos</h3>
 $("#fab").addEventListener("click",e=>{if(!(FS.h&&MODE==="journal"))return;e.preventDefault();
  chooseSource(()=>openFolderBrowser("Pick photos from your folder",items=>{if(items.length)openImportReview(planImport(items))}),fs=>importPhotos(fs))});
 
-/* ================= sample mode ================= */
-
 /* ================= where is it running? warnings ================= */
 const APP_URL="https://kartik1610.github.io/Atlas/";
 const inApp=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|Telegram|LinkedInApp|GSA\/|; wv\)/i.test(navigator.userAgent);
@@ -1370,6 +1375,8 @@ if($("#wsafe"))$("#wsafe").onclick=openSafe;
   if(FS.ok){const j=await fsReadJournal();if(j&&(!st||!st.people||(j.savedAt||0)>(st.savedAt||0))){st=j;await fsRestorePeople(j).catch(()=>{})}}
  }
  makeProj();
+ /* the save time stays as it was, so a newer journal in the folder still wins */
+ if(st&&st.people&&st.visits&&dropOldSample(st)){try{await store.put("kv",stateKey(),st)}catch(e){}try{localStorage.setItem("atlas_state",JSON.stringify(st))}catch(e){}}
  if(st&&st.people){S=st;S.faces=S.faces||{on:false};S.map=Object.assign(mapDefaults(),S.map||{});S.visits.forEach(locate);S.looks=S.looks||{};S.wishes=S.wishes||[];if(S.photoPins===undefined)S.photoPins=true;refresh();syncPatterns()}else{S=blank("Me");refresh();firstRun()}
  startSpin();
  if(S.faces&&S.faces.on){queueAll();setTimeout(kickFaces,4000)}
