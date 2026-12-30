@@ -94,16 +94,17 @@ window.Scrapbook = (() => {
   }
 
   // ---------- PDF: one JPEG per A4 page ----------
-  async function pdf(pages, title) {
+  async function pdf(pages, title, o = {}) { // o.zip: file kept inside the PDF, o.link: address the page opens
     const enc = new TextEncoder(), parts = [], at = []; let pos = 0; const add = b => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); pos += u.length; }, obj = (n, s) => { at[n] = pos; add(`${n} 0 obj\n${s}\nendobj\n`); };
-    const N = pages.length, hex = "FEFF" + [...Array(title.length)].map((_, i) => title.charCodeAt(i).toString(16).padStart(4, "0")).join(""); add("%PDF-1.4\n"); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
-    obj(1, "<</Type/Catalog/Pages 2 0 R>>"); obj(2, `<</Type/Pages/Count ${N}/Kids[${pages.map((_, i) => `${4 + i * 3} 0 R`).join(" ")}]>>`); obj(3, `<</Title<${hex}>/Creator(Footnotes)>>`);
+    const N = pages.length, hex = "FEFF" + [...Array(title.length)].map((_, i) => title.charCodeAt(i).toString(16).padStart(4, "0")).join(""); add("%PDF-1.4\n"); add(new Uint8Array([37, 226, 227, 207, 211, 10])); const mark = parts.length; if (o.zip) add("%FNZIP 000000000000 000000000000\n");
+    const Z = 4 + N * 3; obj(1, `<</Type/Catalog/Pages 2 0 R${o.zip ? `/Names<</EmbeddedFiles<</Names[(trips.zip) ${Z} 0 R]>>>>` : ""}>>`); obj(2, `<</Type/Pages/Count ${N}/Kids[${pages.map((_, i) => `${4 + i * 3} 0 R`).join(" ")}]>>`); obj(3, `<</Title<${hex}>/Creator(Footnotes)>>`);
     for (let i = 0; i < N; i++) {
       const a = 4 + i * 3, d = new Uint8Array(await pages[i].arrayBuffer()), s = `q 595 0 0 842 0 0 cm /I Do Q`;
-      obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${a + 2} 0 R>>>>/Contents ${a + 1} 0 R>>`); obj(a + 1, `<</Length ${s.length}>>\nstream\n${s}\nendstream`);
+      obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${a + 2} 0 R>>>>/Contents ${a + 1} 0 R${o.link && !i ? `/Annots[<</Type/Annot/Subtype/Link/Rect[40 60 555 420]/Border[0 0 0]/A<</S/URI/URI(${o.link})>>>>]` : ""}>>`); obj(a + 1, `<</Length ${s.length}>>\nstream\n${s}\nendstream`);
       at[a + 2] = pos; add(`${a + 2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>\nstream\n`); add(d); add("\nendstream\nendobj\n");
     }
-    const x = pos, T = 4 + N * 3; add(`xref\n0 ${T}\n0000000000 65535 f \n` + [...Array(T - 1)].map((_, i) => String(at[i + 1]).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<</Size ${T}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(parts, { type: "application/pdf" });
+    if (o.zip) { obj(Z, `<</Type/Filespec/F(trips.zip)/EF<</F ${Z + 1} 0 R>>>>`); at[Z + 1] = pos; add(`${Z + 1} 0 obj\n<</Type/EmbeddedFile/Length ${o.zip.size}>>\nstream\n`); const f = n => String(n).padStart(12, "0"); parts[mark] = enc.encode(`%FNZIP ${f(pos)} ${f(o.zip.size)}\n`); parts.push(o.zip); pos += o.zip.size; add("\nendstream\nendobj\n"); }
+    const x = pos, T = Z + (o.zip ? 2 : 0); add(`xref\n0 ${T}\n0000000000 65535 f \n` + [...Array(T - 1)].map((_, i) => String(at[i + 1]).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<</Size ${T}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(parts, { type: "application/pdf" });
   }
   async function sharePictures(pages, base, title) {
     const fs = pages.map((b, i) => new File([b], `${base}_${String(i + 1).padStart(2, "0")}.jpg`, { type: "image/jpeg" }));
@@ -126,7 +127,7 @@ window.Scrapbook = (() => {
     });
   }
   async function make(v, o) {
-    const me = ++job, id = v.id, alive = () => me === job && $("#modal").classList.contains("show") && !!$("#sbS");
+    stopSpin(); const me = ++job, id = v.id, alive = () => me === job && $("#modal").classList.contains("show") && !!$("#sbS");
     if (FS.h && !FS.ok && v.media.some(m => m.path && o.pick.has(m.id))) { await fsReconnect(); v = S.visits.find(x => x.id === id) || v; }
     modal(`<h3>📖 Making your scrapbook</h3><p class="tlp" id="sbS" aria-live="polite">Starting…</p><div class="actions"><button class="btn ghost" id="cx">Cancel</button></div>`, r => r.querySelector("#cx").onclick = () => { job++; closeModal(); });
     let res, doc; try { res = await build(v, o, t => { const s = $("#sbS"); if (s && me === job) s.textContent = t + "…"; }, alive); if (!res || !alive()) return; doc = await pdf(res.pages, o.title); } catch (e) { if (me === job) { closeModal(); toast("Couldn't make the scrapbook. Try fewer photos."); } return; }

@@ -110,10 +110,8 @@
   const goTo = v => { setTab("atlas"); tuck(); flyTo(v, () => openPlace(v)); };
   const placeLine = v => {
     if (v.home) { const n = J() ? J().data.trips.filter(t => !t.odd && t.legs[0].a === v.place).length : 0; return n ? `<p class="tlp" style="margin-bottom:12px">${n} trips in your Timeline started from here.</p>` : ""; }
-    const more = S.visits.filter(x => x !== v && x.place === v.place && x.country === v.country && !x.home).sort((a, b) => b.start.localeCompare(a.start));
-    return (v.tl && J() ? `<button class="chip" id="tlJump" style="padding:8px 14px;margin-bottom:10px">See this journey and its video</button>` : "") + (more.length ? `<div class="tlmore"><small>Other visits</small>${more.map(x => `<button class="chip" data-tlv="${x.id}">${fmt(x.start)}</button>`).join("")}</div>` : "");
+    return (v.tl && J() ? `<button class="chip" id="tlJump" style="padding:8px 14px;margin-bottom:10px">See this journey and its video</button>` : "");
   };
-  document.addEventListener("click", e => { const b = e.target.closest("[data-tlv]"); if (b) openPlace(S.visits.find(x => x.id === b.dataset.tlv)); });
   document.addEventListener("click", e => { if (!e.target.closest("#tlJump")) return; const v = current, a = v.tl.split("|"), t = J().data.trips.find(t => t.legs.some(l => l.b === a[0] && iso(l.t1) === a[1])); $("#imm").classList.remove("open"); current = null; setTab("journey"); if (t) Journey.show(iso(t.legs[0].t0), iso(t.legs[t.legs.length - 1].t1)); });
   function setTab(t) { const j = t === "journey"; document.body.classList.toggle("jt", j); $("#tabAtlas").setAttribute("aria-selected", !j); $("#tabJourney").setAttribute("aria-selected", j); if (j) { stopSpin(); Journey.open(); } else { Journey.pause(); draw2(); startSpin(); } }
   const draw2 = () => { try { refresh(); } catch (e) { /* not ready yet */ } };
